@@ -122,6 +122,15 @@ function examNotice(d, ex) {
   if (n > 14) return '';
   return `<p class="exam">${n === 1 ? t('exam_tomorrow', { e: examName(nx) }) : t('exam_in', { e: examName(nx), n: ndays(n) })}</p>`;
 }
+/* Arabic: the title comes from the annual plan and can be adapted here.
+   Other subjects: it is written once, in the table of the plan page, and only shown here. */
+function titleBox(d, s, i, x, w) {
+  const own = (((S.days[d] || {}).e || {})[x.key] || {}).title;
+  if (SUBJECTS[x.sub].plan || own || !w) return `<textarea class="title" rows="1" dir="auto" data-f="title" aria-label="${t('title')}" placeholder="${t('title_ph')}">${esc(x.title)}</textarea>`;
+  if (x.title) return `<p class="title shown" dir="auto">${esc(x.title)}</p>`;
+  const n = slotsOf(x.sub).findIndex(o => o.s === s && o.i === i) + 1;
+  return `<p class="missing">${t('title_none')} <button class="link" data-act="to-table" data-id="${w}|${slotKey(x.sub, n)}">${t('title_go')}</button></p>`;
+}
 function activity(d, s, i) {
   const k = s.id + '.' + i, x = entry(d, s.id, i), w = planWeek(mondayOf(d)), u = w && unitOf(w);
   const open = V.open.has(d + k), filled = x.goal || x.hw || filesOf(d, k).length;
@@ -131,7 +140,7 @@ function activity(d, s, i) {
       ${x.b && x.a ? `<small>${t('part', { a: x.a, b: x.b })}</small>` : ''}
       <label class="check"><input type="checkbox" data-done ${x.done ? 'checked' : ''}><span>${t('done')}</span></label>
     </div>
-    <textarea class="title" rows="1" dir="auto" data-f="title" aria-label="${t('title')}" placeholder="${t('title_ph')}">${esc(x.title)}</textarea>
+    ${titleBox(d, s, i, x, w)}
     ${x.sub === 'read' && u && w < u.first + 4 ? `<p class="hint">${t('long')}<bdi>${esc(u.long)}</bdi></p>` : ''}
     <details ${open ? 'open' : ''}><summary>${t('details')}${filled ? ' <i class="dot"></i>' : ''}</summary>
       <button class="link" data-act="suggest">${t('suggest')}</button>
@@ -382,6 +391,10 @@ const ACT = {
     if (x.goal) return toast(t('suggest_none'));
     setEntry(V.date, k, 'goal', g.g.replace('{t}', () => x.title));
     V.open.add(V.date + k); commit(); render();
+  },
+  'to-table': b => { // opens the table on the right line, ready to type
+    go('plan'); const el = $(`[data-other="${b.dataset.id}"]`); if (!el) return;
+    el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true });
   },
   'file-open': b => openFile(b.dataset.id),
   'file-del': b => deleteFile(b.dataset.id),
