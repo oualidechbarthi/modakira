@@ -6,6 +6,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const t = (k, v = {}) => { let s = T[S.lang][k]; if (typeof s === 'string') for (const p in v) s = s.replace('{' + p + '}', () => v[p]); return s; };
 const L = o => o[S.lang] || o.ar;                       // bilingual label
 const subj = k => L(SUBJECTS[k]);
+const tone = k => 'tone ' + (SUBJECTS[k].plan ? '' : k === 'islam' ? 'tone-i' : 'tone-s'); // colour group of a subject
 const ltr = s => `<bdi dir="ltr">${esc(s)}</bdi>`;       // times and numbers stay left-to-right
 
 /* view state (not saved) */
@@ -69,8 +70,8 @@ function pageDay() {
       <h2>${hol ? esc(L(hol)) : [0, 6].includes(dow(d)) ? t('weekend') : t('no_sessions')}</h2>
       ${nx ? `<p>${t('holiday_until', { d: fdate(nx) })}</p><button class="btn" data-act="goto" data-date="${nx}">${t('next_school')}</button>` : ''}</div>`;
   } else body = ses.map(s => `
-    <section class="ses">
-      <div class="time">${ltr(s.start)}<span>${ltr(s.end)}</span></div>
+    <section class="ses ${isNow(d, s) ? 'now' : ''}">
+      <div class="time">${ltr(s.start)}<span>${ltr(s.end)}</span>${isNow(d, s) ? `<em>${t('now')}</em>` : ''}</div>
       <div class="acts">${s.subs.map((_, i) => activity(d, s, i)).join('')}</div>
     </section>`).join('');
   return `
@@ -104,7 +105,14 @@ function dayStrip(d) {
   return `<nav class="strip">${[0, 1, 2, 3, 4].map(i => { const x = addDays(m, i), [a, b] = dayCount(x), h = holidayOn(x);
     return `<button data-act="goto-day" data-date="${x}" ${x === d ? 'aria-current="date"' : ''} class="${x === todayIso() ? 'today' : ''} ${h ? 'off' : ''}"><span>${DAYS[S.lang][i + 1]}</span><b>${toD(x).getUTCDate()}</b><i style="--p:${!h && b ? a / b : 0}"></i></button>`; }).join('')}</nav>`;
 }
-function progress(d) { const [a, b] = dayCount(d); return `<span>${t('of_done', { a, b })}</span><i style="--p:${b ? a / b : 0}"></i>`; }
+/* one leaf per activity; it opens and turns green when the activity is done */
+const LEAF = '<path d="M5 20C4 10 9 4 20 4c0 11-6 16-15 16z"/>';
+const progressText = (a, b) => a === b ? t('all_done') : t('of_done', { a, b });
+function progress(d) {
+  const keys = sessionsOn(d).flatMap(s => s.subs.map((_, i) => [s.id, i])), [a, b] = dayCount(d);
+  return `<div class="leaves">${keys.map(([sid, i]) => svg(LEAF, 'leaf ' + (entry(d, sid, i).done ? 'on' : '')).replace('<svg', `<svg data-leaf="${sid}.${i}"`)).join('')}</div><span>${progressText(a, b)}</span>`;
+}
+function isNow(d, s) { const n = new Date(), h = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); return d === todayIso() && h >= s.start && h < s.end; }
 function examNotice(d, ex) {
   if (ex) return `<p class="exam">${examName(ex)}, ${t('exam_today', { a: ex.dates.indexOf(d) + 1, b: ex.dates.length })}</p>`.replace(', ', S.lang === 'ar' ? '، ' : ', ');
   const nx = S.exams.filter(e => e.dates.length && e.dates[0] > d).sort((a, b) => a.dates[0].localeCompare(b.dates[0]))[0];
@@ -116,7 +124,7 @@ function examNotice(d, ex) {
 function activity(d, s, i) {
   const k = s.id + '.' + i, x = entry(d, s.id, i), w = planWeek(mondayOf(d)), u = w && unitOf(w);
   const open = V.open.has(d + k), filled = x.goal || x.steps || x.hw;
-  return `<div class="act ${x.done ? 'done' : ''}" data-k="${k}">
+  return `<div class="act ${tone(x.sub)} ${x.done ? 'done' : ''}" data-k="${k}">
     <div class="act-top">
       <h3>${subj(x.sub)}</h3>
       ${x.b && x.a ? `<small>${t('part', { a: x.a, b: x.b })}</small>` : ''}
@@ -145,7 +153,7 @@ function pageWeek() {
         ${ex ? `<em>${examName(ex)}</em>` : ''}</button>
       <div class="wses">${h ? `<p class="wfree">${esc(L(h))}</p>` : ses.length ? ses.map(s => `
         <div class="wcell"><div class="wtime">${ltr(s.start + ' - ' + s.end)}</div>${s.subs.map((_, j) => { const x = entry(d, s.id, j);
-          return `<p class="${x.done ? 'done' : ''}"><b>${subj(x.sub)}</b> <bdi>${esc(x.title)}</bdi></p>`; }).join('')}</div>`).join('') : `<p class="wfree">${t('no_sessions')}</p>`}</div>
+          return `<p class="${tone(x.sub)} ${x.done ? 'done' : ''}"><b>${subj(x.sub)}</b><bdi>${esc(x.title)}</bdi></p>`; }).join('')}</div>`).join('') : `<p class="wfree">${t('no_sessions')}</p>`}</div>
     </div>`;
   }).join('');
   const moved = S.anchors.length > 1;
@@ -231,7 +239,7 @@ function pagePupils() {
     body = `<div class="bar"><button class="btn ico" data-act="day" data-n="-1" aria-label="${t('prev_day')}">${ICON.prev}</button>
       <label class="datepick"><span class="sr">${t('pick_date')}</span><input type="date" data-ch="date" value="${V.date}"></label><button class="btn ico" data-act="day" data-n="1" aria-label="${t('next_day')}">${ICON.next}</button></div>
       <h2>${fdate(V.date, { year: true })}</h2>${h ? `<p class="warn">${esc(L(h))}</p>` : ''}<p id="absn">${t('abs_count', { n: A.length })}</p>
-      <ul class="pupils">${S.pupils.map((p, i) => `<li><span>${i + 1}. <bdi>${esc(p.name)}</bdi></span><label class="check red"><input type="checkbox" data-abs="${p.id}" ${A.includes(p.id) ? 'checked' : ''}><span>${t('absent')}</span></label></li>`).join('')}</ul>`;
+      <ul class="pupils">${S.pupils.map((p, i) => `<li><span class="ava" aria-hidden="true">${esc([...p.name][0])}</span><bdi>${esc(p.name)}</bdi><label class="check red"><input type="checkbox" data-abs="${p.id}" ${A.includes(p.id) ? 'checked' : ''}><span>${t('absent')}</span></label></li>`).join('')}</ul>`;
   } else if (tab === 'marks') {
     const M = S.marks[V.exam] || {}, f = ['ar', 'is', 'so'], ca = classAvg();
     body = `<div class="bar"><select data-ch="exam" aria-label="${t('exam')}">${S.exams.map(e => `<option value="${e.n}" ${e.n === V.exam ? 'selected' : ''}>${examName(e)}</option>`).join('')}</select>
@@ -315,6 +323,12 @@ async function doPrint(html, name) {
 /* ============================================================ shell */
 const VIEWS = { day: pageDay, week: pageWeek, plan: pagePlan, dates: pageDates, pupils: pagePupils, reports: pageReports, settings: pageSettings };
 const grow = el => { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; };
+/* slide the marker of the menu under the current page */
+function moveMarker() {
+  const b = $('#nav [aria-current]'), i = $('#nav .ind');
+  i.style.opacity = b ? 1 : 0; if (!b) return;
+  i.style.setProperty('--w', b.offsetWidth + 'px'); i.style.setProperty('--x', b.offsetLeft + 'px');
+}
 /* move = 'next' | 'prev' | 'page': the content slides the way she is going */
 function render(top, move) {
   const ar = S.lang === 'ar';
@@ -324,7 +338,10 @@ function render(top, move) {
   paintCloud();
   $('#lang').textContent = t('lang_other'); $('#lang').lang = ar ? 'fr' : 'ar';
   $('#gear').innerHTML = `${ICON.gear}<span>${t('settings')}</span>`; $('#gear').title = t('settings'); $('#gear').toggleAttribute('aria-current', V.page === 'settings');
-  $('#nav').innerHTML = PAGES.slice(0, 6).map(p => `<button data-act="page" data-page="${p}" ${p === V.page ? 'aria-current="page"' : ''}>${ICON[p]}<span>${t('nav_' + p)}</span></button>`).join('');
+  const nav = $('#nav');
+  if (nav.dataset.lang !== S.lang) { nav.dataset.lang = S.lang; nav.innerHTML = '<span class="ind"></span>' + PAGES.slice(0, 6).map(p => `<button data-act="page" data-page="${p}" >${ICON[p]}<span>${t('nav_' + p)}</span></button>`).join(''); }
+  nav.querySelectorAll('button').forEach(b => b.dataset.page === V.page ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  moveMarker();
   const main = $('#main'); main.innerHTML = VIEWS[V.page]();
   if (move) { main.className = ''; void main.offsetWidth; main.className = 'go-' + move; }
   $('#main').querySelectorAll('textarea').forEach(grow);
@@ -415,8 +432,9 @@ document.addEventListener('change', ev => {
   const el = ev.target, d = el.dataset;
   if (el.id === 'file') return importFile(el);
   if ('done' in d) { const a = el.closest('.act'); setEntry(V.date, a.dataset.k, 'done', el.checked); a.classList.toggle('done', el.checked);
-    const [n, all] = dayCount(V.date), p = $('#prog'); p.firstElementChild.textContent = t('of_done', { a: n, b: all }); // move the bars, do not redraw them
-    for (const x of [p.lastElementChild, $('.strip [aria-current] i')]) x.style.setProperty('--p', all ? n / all : 0);
+    const [n, all] = dayCount(V.date), p = $('#prog'); p.lastElementChild.textContent = progressText(n, all); // change only what moved
+    $(`[data-leaf="${a.dataset.k}"]`).classList.toggle('on', el.checked); p.classList.toggle('all', n === all);
+    $('.strip [aria-current] i').style.setProperty('--p', all ? n / all : 0);
     return commit(); }
   if (d.part) { R.parts[d.part] = el.checked; return reportChanged(); }
   if (d.rd) { R[d.rd] = el.value; return reportChanged(); }
@@ -465,7 +483,8 @@ window.addEventListener('pagehide', flush);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 load(); V.date = todayIso(); fromHash(); render();
 V.exam = (S.exams.filter(e => e.dates[0] <= V.date).pop() || S.exams[0]).n;
-document.fonts && document.fonts.ready.then(() => $('#main').querySelectorAll('textarea').forEach(grow));
+document.fonts && document.fonts.ready.then(() => { $('#main').querySelectorAll('textarea').forEach(grow); moveMarker(); });
+window.addEventListener('resize', () => moveMarker());
 window.addEventListener('resize', () => $('#main').querySelectorAll('textarea').forEach(grow));
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
 startCloud();
