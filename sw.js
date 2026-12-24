@@ -1,6 +1,6 @@
 /* Works offline: fetch the newest version when online, use the saved copy otherwise.
    Change the number after editing the list of files. */
-const CACHE = 'modakira-12';
+const CACHE = 'modakira-13';
 const FILES = ['./', 'index.html', 'css/style.css', 'js/data.js', 'js/i18n.js', 'js/core.js', 'js/sync.js', 'js/config.js', 'js/vendor/supabase.js', 'js/reports.js', 'js/app.js', 'img/logo.png', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/aref-ruqaa-arabic-700-normal.woff2', 'fonts/aref-ruqaa-latin-700-normal.woff2', 'fonts/readex-pro-arabic-wght-normal.woff2', 'fonts/readex-pro-latin-wght-normal.woff2'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))); });

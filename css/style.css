@@ -27,15 +27,28 @@ button { cursor: pointer; }
 svg { inline-size: 1.3em; block-size: 1.3em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 [dir=rtl] svg.dir { transform: scaleX(-1); }
 
-/* ---------- opening screen ---------- */
-#splash { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: #fff; pointer-events: none; animation: leave .5s 1.3s var(--ease) both; }
-#splash > div { display: grid; justify-items: center; text-align: center; animation: zoom .5s 1.3s var(--ease) forwards; }
-#splash img { animation: grow .8s var(--spring) both; transform-origin: 50% 80%; }
-#splash b { font-size: 1.35rem; font-weight: 600; color: var(--deep); margin-top: .9rem; animation: rise .6s .25s var(--ease) both; }
-#splash span { font: 700 1.3rem/1.8 Ruqaa, serif; color: var(--ok); animation: rise .6s .38s var(--ease) both; }
-@keyframes grow { from { opacity: 0; transform: scale(.72); } }
-@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
-@keyframes zoom { to { transform: scale(1.12); } }
+/* ---------- entrances ---------- */
+/* 1. opening: a branch grows, the logo comes into focus, then glides to its place in the header (js/app.js) */
+#splash { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; animation: leave .5s 4s both; }
+#splash::before { content: ''; position: absolute; inset: 0; background: #fff; transition: opacity .75s cubic-bezier(.4, 0, .2, 1); }
+#splash > div { position: relative; display: grid; justify-items: center; text-align: center; }
+#splash img { will-change: transform, opacity; animation: focus 1.1s .1s cubic-bezier(.25, .7, .25, 1) both; }
+#splash svg { inline-size: 15rem; block-size: auto; margin-top: .35rem; overflow: visible; stroke-width: 2.4; }
+.stem { stroke: #2c7a3b; stroke-dasharray: 1; animation: draw 1.2s .35s cubic-bezier(.45, 0, .2, 1) both; }
+.lf { stroke: none; animation: open .75s calc(.6s + var(--n) * .11s) cubic-bezier(.3, 1.25, .5, 1) both; }
+#splash b { font-size: 1.35rem; font-weight: 600; color: var(--deep); margin-top: .5rem; animation: rise .9s .85s var(--ease) both; }
+#splash span { font: 700 1.3rem/1.8 Ruqaa, serif; color: var(--ok); animation: rise .9s 1s var(--ease) both; }
+#splash :is(b, span, svg) { transition: opacity .4s; }
+.opening #home img { visibility: hidden; } .opening main > *, .opening #top { opacity: 0; }
+#splash.fly { pointer-events: none; animation: none; } #splash.fly::before, #splash.fly :is(b, span, svg) { opacity: 0; }
+.arrive #top { animation: veil .6s both; } .arrive main > * { animation: arrive .8s var(--ease) both; } .arrive main > :nth-child(2) { animation-delay: .07s; } .arrive main > :nth-child(3) { animation-delay: .14s; } .arrive main > :nth-child(n + 4) { animation-delay: .2s; }
+/* 2. refresh: no logo screen, the page simply comes out of white */
+.again #splash { pointer-events: none; animation: leave .01s .55s both; } .again #splash > div { display: none; } .again #splash::before { animation: unveil .5s ease-out both; }
+.again #home img { animation: nod .7s var(--ease) both; transform-origin: 50% 85%; }
+@keyframes focus { from { opacity: 0; transform: scale(.9); filter: blur(9px); } 60% { filter: blur(0); } }
+@keyframes draw { from { stroke-dashoffset: 1; } } @keyframes open { from { transform: scale(0) rotate(-30deg); } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } } @keyframes veil { from { opacity: 0; } } @keyframes unveil { to { opacity: 0; } }
+@keyframes arrive { from { opacity: 0; transform: translateY(22px); } } @keyframes nod { from { transform: rotate(-7deg) scale(.94); } }
 @keyframes leave { to { opacity: 0; visibility: hidden; } }
 
 /* ---------- header ---------- */
@@ -196,7 +209,7 @@ main > .plan { border-radius: var(--r); overflow: hidden; box-shadow: var(--lift
 }
 @media (max-width: 400px) { html[lang=fr] #brand { display: none; } }
 @media (max-width: 340px) { #brand { display: none; } }
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation-duration: .01s !important; animation-delay: 0s !important; } #splash { animation-delay: .6s !important; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation-duration: .01s !important; animation-delay: 0s !important; } }
 
 /* ============================================================ paper */
 @page { size: A4 landscape; margin: 10mm; }

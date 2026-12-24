@@ -327,6 +327,7 @@ const grow = el => { el.style.height = 'auto'; el.style.height = el.scrollHeight
 function moveMarker() {
   const b = $('#nav [aria-current]'), i = $('#nav .ind');
   i.style.opacity = b ? 1 : 0; if (!b) return;
+  if (!i.dataset.placed) { i.style.transition = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => { i.style.transition = ''; })); i.dataset.placed = 1; } // first time: simply be there
   i.style.setProperty('--w', b.offsetWidth + 'px'); i.style.setProperty('--x', b.offsetLeft + 'px');
 }
 /* move = 'next' | 'prev' | 'page': the content slides the way she is going */
@@ -343,7 +344,8 @@ function render(top, move) {
   nav.querySelectorAll('button').forEach(b => b.dataset.page === V.page ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   moveMarker();
   const main = $('#main'); main.innerHTML = VIEWS[V.page]();
-  if (move) { main.className = ''; void main.offsetWidth; main.className = 'go-' + move; }
+  main.className = ''; // a silent redraw (after a sync) must not replay the last movement
+  if (move) { void main.offsetWidth; main.className = 'go-' + move; }
   $('#main').querySelectorAll('textarea').forEach(grow);
   if (top) window.scrollTo(0, 0);
 }
@@ -476,12 +478,29 @@ async function importFile(el) {
   S = Object.assign(freshState(), d); if (!T[S.lang]) S.lang = 'ar'; commit(true); render(true); toast(t('import_ok'));
 }
 
+/* ---------- opening: the logo glides from the middle of the screen to the header ---------- */
+async function opening() {
+  const root = document.documentElement, sp = $('#splash'), img = $('#splash img'), home = $('#home img');
+  if (root.classList.contains('again')) return void setTimeout(() => sp.remove(), 700);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  root.classList.add('opening');
+  await Promise.race([Promise.all([img.decode().catch(() => {}), document.fonts.ready]), new Promise(r => setTimeout(r, 1500))]);
+  const wait = calm ? 500 : Math.max(0, 2350 - performance.now()); // the branch has finished growing
+  await Promise.race([new Promise(r => setTimeout(r, wait)), new Promise(r => sp.addEventListener('pointerdown', r, { once: true }))]); // a tap skips it
+  const a = img.getBoundingClientRect(), b = home.getBoundingClientRect(), k = b.height / a.height;
+  root.classList.replace('opening', 'arrive'); home.style.visibility = 'hidden';
+  sp.classList.add('fly'); img.style.animation = 'none';
+  const x = b.left + b.width / 2 - a.left - a.width / 2, y = b.top + b.height / 2 - a.top - a.height / 2;
+  try { await img.animate([{ transform: 'none' }, { transform: `translate(${x}px, ${y}px) scale(${k})` }], { duration: calm ? 1 : 900, easing: 'cubic-bezier(.6, .02, .15, 1)', fill: 'forwards' }).finished; } catch (e) {}
+  home.style.visibility = ''; sp.remove(); setTimeout(() => root.classList.remove('arrive'), 400);
+}
+
 /* ---------- start ---------- */
 const fromHash = () => { const p = location.hash.slice(1); V.page = PAGES.includes(p) ? p : 'day'; };
 window.addEventListener('popstate', () => { fromHash(); render(true, 'page'); });
 window.addEventListener('pagehide', flush);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
-load(); V.date = todayIso(); fromHash(); render();
+load(); V.date = todayIso(); fromHash(); render(false, document.documentElement.classList.contains('again') ? 'page' : ''); opening();
 V.exam = (S.exams.filter(e => e.dates[0] <= V.date).pop() || S.exams[0]).n;
 document.fonts && document.fonts.ready.then(() => { $('#main').querySelectorAll('textarea').forEach(grow); moveMarker(); });
 window.addEventListener('resize', () => moveMarker());
