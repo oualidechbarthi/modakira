@@ -18,6 +18,7 @@ const ICON = {
   day: svg('<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/>'), week: svg('<path d="M4 6h16v14H4zM4 10h16M9 10v10M15 10v10M8 3v3M16 3v3"/>'),
   plan: svg('<path d="M4 6h3M4 12h3M4 18h3M10 6h10M10 12h10M10 18h10"/>'), dates: svg('<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/>'),
   pupils: svg('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.6-6 6-6s6 2.4 6 6M16 5.2a3.2 3.2 0 010 5.6M17.5 14.4c2.2.8 3.5 2.9 3.5 5.6"/>'),
+  gear: svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>'),
   reports: svg('<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>'),
 };
 
@@ -321,7 +322,7 @@ function render(top, move) {
   $('#brand').textContent = t('app');
   paintCloud();
   $('#lang').textContent = t('lang_other'); $('#lang').lang = ar ? 'fr' : 'ar';
-  $('#gear').textContent = t('settings'); $('#gear').toggleAttribute('aria-current', V.page === 'settings');
+  $('#gear').innerHTML = `${ICON.gear}<span>${t('settings')}</span>`; $('#gear').title = t('settings'); $('#gear').toggleAttribute('aria-current', V.page === 'settings');
   $('#nav').innerHTML = PAGES.slice(0, 6).map(p => `<button data-act="page" data-page="${p}" ${p === V.page ? 'aria-current="page"' : ''}>${ICON[p]}<span>${t('nav_' + p)}</span></button>`).join('');
   const main = $('#main'); main.innerHTML = VIEWS[V.page]();
   if (move) { main.className = ''; void main.offsetWidth; main.className = 'go-' + move; }
