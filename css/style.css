@@ -33,11 +33,11 @@ svg { inline-size: 1.3em; block-size: 1.3em; fill: none; stroke: currentColor; s
 #splash::before { content: ''; position: absolute; inset: 0; background: #fff; transition: opacity .75s cubic-bezier(.4, 0, .2, 1); }
 #splash > div { position: relative; display: grid; justify-items: center; text-align: center; }
 #splash img { will-change: transform, opacity; animation: focus 1.1s .1s cubic-bezier(.25, .7, .25, 1) both; }
-#splash svg { inline-size: 15rem; block-size: auto; margin-top: .35rem; overflow: visible; stroke-width: 2.4; }
+#splash svg { inline-size: 15rem; block-size: auto; margin-top: .6rem; overflow: visible; stroke-width: 2.4; }
 .stem { stroke: #2c7a3b; stroke-dasharray: 1; animation: draw 1.2s .35s cubic-bezier(.45, 0, .2, 1) both; }
 .lf { stroke: none; animation: open .75s calc(.6s + var(--n) * .11s) cubic-bezier(.3, 1.25, .5, 1) both; }
 #splash b { font-size: 1.35rem; font-weight: 600; color: var(--deep); margin-top: .5rem; animation: rise .9s .85s var(--ease) both; }
-#splash span { font: 700 1.3rem/1.8 Ruqaa, serif; color: var(--ok); animation: rise .9s 1s var(--ease) both; }
+#splash span { margin-top: .3rem; font: 700 1.6rem/1.8 Ruqaa, serif; color: var(--ok); animation: rise .9s 1s var(--ease) both; }
 #splash :is(b, span, svg) { transition: opacity .4s; }
 .opening #home img { visibility: hidden; } .opening main > *, .opening #top { opacity: 0; }
 #splash.fly { pointer-events: none; animation: none; } #splash.fly::before, #splash.fly :is(b, span, svg) { opacity: 0; }
