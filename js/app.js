@@ -205,7 +205,7 @@ function pagePlan() {
     ${[0, 1, 2, 3].map(i => `<tr>${wk(u.first + i)}${cols.map(c => c === 'read' ? `<td><bdi>${u.read[i]}</bdi></td>` : i % 2 ? '' : `<td rowspan="2"><bdi>${esc(u[c][i >> 1])}</bdi></td>`).join('')}</tr>`).join('')}
     <tr class="ev">${wk(u.first + 4)}<td colspan="6"><bdi>${u.evalAr}</bdi></td></tr></tbody></table></div></section>`;
   return `<header class="head"><h1>${t('plan_title')}</h1><p>${t('plan_sub')}</p></header>
-  ${special(1)}${UNITS.slice(0, 3).map(unit).join('')}${special(17)}${UNITS.slice(3).map(unit).join('')}${special(33)}${special(34)}
+  ${special(1)}${special(2)}${UNITS.slice(0, 3).map(unit).join('')}${special(18)}${UNITS.slice(3).map(unit).join('')}${special(34)}${special(35)}
   <section class="unit"><h2>${t('other_title')}</h2><p>${t('other_sub')}</p>
     <div class="scroll"><table class="plan edit"><thead><tr><th>${t('week')}</th>${OTHER_SUBJECTS.map(s => `<th>${subj(s)}</th>`).join('')}</tr></thead><tbody>
     ${Array.from({ length: LAST_WEEK }, (_, i) => i + 1).map(w => OTHER_DIAGNOSTIC.weeks.includes(w) && !Object.values(S.other[w] || {}).some(Boolean) ? `<tr class="ev">${wk(w)}<td colspan="${OTHER_SUBJECTS.length}"><bdi>${OTHER_DIAGNOSTIC.title}</bdi></td></tr>` : `<tr>${wk(w)}${OTHER_SUBJECTS.map(s => `<td>${otherCell(w, s, st[w])}</td>`).join('')}</tr>`).join('')}

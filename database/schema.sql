@@ -40,7 +40,7 @@ create table if not exists public.timetable_sessions (
 create table if not exists public.plan_anchors (
   user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
   monday      date not null,
-  plan_week   smallint not null check (plan_week between 1 and 34),
+  plan_week   smallint not null check (plan_week between 1 and 35),
   updated_at  timestamptz not null default now(),
   primary key (user_id, monday)
 );
@@ -69,7 +69,7 @@ create table if not exists public.holidays (
 
 create table if not exists public.other_lessons (
   user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  plan_week   smallint not null check (plan_week between 1 and 34),
+  plan_week   smallint not null check (plan_week between 1 and 35),
   subject     text not null check (subject ~ '^[a-z]+$'),
   title       text not null,
   updated_at  timestamptz not null default now(),

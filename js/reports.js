@@ -33,7 +33,7 @@ function collect(a, b) {
   for (let d = a; d <= b; d = addDays(d, 1)) {
     if (!isSchoolDay(d)) continue;
     const list = sessionsOn(d).flatMap(s => s.subs.map((_, i) => ({ ...entry(d, s.id, i), date: d, start: s.start, end: s.end, first: i === 0, span: s.subs.length })));
-    if (!list.length || (list.every(x => !SUBJECTS[x.sub].plan || !x.title) && !planWeek(mondayOf(d)))) continue; // outside the 34 weeks
+    if (!list.length || (list.every(x => !SUBJECTS[x.sub].plan || !x.title) && !planWeek(mondayOf(d)))) continue; // outside the weeks of the plan
     for (const x of list) x.state = x.done ? 'ok' : x.date <= today ? 'no' : 'later';
     acts.push(...list); days.push(d);
   }

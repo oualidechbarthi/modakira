@@ -9,7 +9,7 @@ Arabic by default, with a button to switch to French. Works on phone and compute
 | --- | --- |
 | اليوم | Sessions of the day with the lesson filled in from the annual plan; objectives, attached documents, homework, "done", notes, printing |
 | الأسبوع | The whole week, printing of the week, and the plan week number if lessons run early or late |
-| التوزيع | Annual plan of 34 weeks, plus a table to enter lessons of the other subjects |
+| التوزيع | Annual plan of 35 weeks, plus a table to enter lessons of the other subjects |
 | المواعيد | The four exam periods and the holidays, all editable |
 | التلاميذ | Pupil list, absences, marks out of 10 |
 | التقارير | Choose any dates and click generate: a report built from the notebook, with the school logo, to print or save as PDF |
@@ -37,6 +37,7 @@ Until step 4 is done, the app works on one device only.
 
 - **Timetable**: only the sessions written in red (5AE E).
 - **Week numbers**: week 1 starts on Monday 7 September 2026; full holiday weeks are not counted.
+- **Diagnostic assessment**: weeks 1 and 2, for all subjects. The source plan of Arabic has only week 1, so its lessons come one week later than in that document.
 - **Exam 1**: the note said "29, 30 November, 2 to 5 October". Set to 29, 30 October and 2 to 5 November 2026, which are all school days.
 - **Exam 2**: the note said "31 December, 4 to 8 December". Set to 31 December 2026 and 4 to 8 January 2027.
 - **Lunar holidays**: Aïd al-Fitr, Aïd al-Adha and 1 Moharram are estimates. Correct them in المواعيد once announced.
