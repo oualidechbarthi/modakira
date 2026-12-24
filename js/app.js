@@ -262,6 +262,7 @@ function accountBox() {
 }
 document.addEventListener('submit', async ev => {
   const f = ev.target.closest('[data-form]'); if (!f) return; ev.preventDefault();
+  if (f.dataset.form === 'report') return submitReport();
   const b = $('button', f); b.disabled = true;
   if (f.dataset.form === 'in') {
     const err = await signIn(f.email.value.trim(), f.pw.value);
@@ -337,9 +338,9 @@ const ACT = {
   goto: b => { V.date = b.dataset.date; go('day'); },
   'goto-week': b => { V.date = b.dataset.date; go('week'); },
   'goto-day': b => { const back = b.dataset.date < V.date; V.date = b.dataset.date; render(false, back ? 'prev' : 'next'); },
-  report: b => { R.kind = b.dataset.id; go('reports'); },
-  'r-kind': b => { R.kind = b.dataset.id; render(false, 'page'); },
-  'r-move': b => { V.date = movePeriod(R.kind, V.date, +b.dataset.n); render(false, +b.dataset.n < 0 ? 'prev' : 'next'); },
+  report: b => { prepareReport(b.dataset.id, V.date); go('reports'); }, // fills the dates; she still clicks generate
+  'r-kind': b => { [R.from, R.to] = period(b.dataset.id, todayIso()); for (const k of ['from', 'to']) $(`[data-rd=${k}]`).value = R[k]; reportChanged(); },
+  'r-close': () => { R.made = null; $('#rout').innerHTML = ''; window.scrollTo({ top: 0, behavior: 'smooth' }); },
   'r-print': () => printReport(),
   day: b => { V.date = addDays(V.date, +b.dataset.n); render(false, +b.dataset.n < 0 ? 'prev' : 'next'); },
   thisweek: () => { V.date = todayIso(); render(false, 'page'); },
@@ -417,7 +418,8 @@ document.addEventListener('change', ev => {
     const [n, all] = dayCount(V.date), p = $('#prog'); p.firstElementChild.textContent = t('of_done', { a: n, b: all }); // move the bars, do not redraw them
     for (const x of [p.lastElementChild, $('.strip [aria-current] i')]) x.style.setProperty('--p', all ? n / all : 0);
     return commit(); }
-  if (d.part) { R.parts[d.part] = el.checked; $('.paper').innerHTML = reportHtml(R.kind, V.date); return; }
+  if (d.part) { R.parts[d.part] = el.checked; return reportChanged(); }
+  if (d.rd) { R[d.rd] = el.value; return reportChanged(); }
   if (d.f === 'title' && !el.value.trim()) { // an emptied title falls back to the annual plan
     const k = el.closest('.act').dataset.k, [sid, i] = k.split('.'); setEntry(V.date, k, 'title', ''); el.value = entry(V.date, sid, +i).title; grow(el); return commitSoon();
   }

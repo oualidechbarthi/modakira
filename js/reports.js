@@ -1,8 +1,9 @@
 /* ============================================================
-   reports.js — day, week, month and year reports, built only
-   from what is in the notebook. Nothing in a report is typed twice.
+   reports.js — she chooses the dates and clicks "generate"; the
+   report is then built from what is in the notebook.
    ============================================================ */
-const R = { kind: 'week', parts: { lessons: true, notes: true, abs: true, marks: true } };
+/* from, to = the form. made = the report on screen, null until she clicks the button */
+const R = { from: '', to: '', parts: { lessons: true, notes: true, abs: true, marks: true }, made: null };
 const KINDS = ['day', 'week', 'month', 'year'];
 
 /* first and last date of the period that contains a date */
@@ -12,16 +13,17 @@ function period(kind, date) {
   if (kind === 'month') { const a = date.slice(0, 8) + '01', next = addDays(a, 31).slice(0, 8) + '01'; return [a, addDays(next, -1)]; }
   return [YEAR_START, YEAR_END];
 }
-function movePeriod(kind, date, n) {
-  if (kind === 'month') return n > 0 ? addDays(period('month', date)[1], 1) : period('month', addDays(period('month', date)[0], -1))[0];
-  return addDays(date, n * (kind === 'week' ? 7 : 1));
-}
+/* the name of a range: a day, a school week, a month, the year, or simply a range of dates */
+const kindOf = (a, b) => KINDS.find(k => { const [x, y] = period(k, a); return x === a && y === b; }) || 'range';
+/* how much detail fits: the longer the range, the more it is summed up */
+const layoutOf = (a, b) => { const n = diff(a, b); return n === 0 ? 'day' : n <= 13 ? 'week' : n <= 62 ? 'month' : 'year'; };
 const monthName = d => MONTHS[S.lang][+d.slice(5, 7) - 1] + ' ' + d.slice(0, 4);
 const shortDate = d => { const [, m, x] = d.split('-'); return `<bdi dir="ltr">${x}/${m}</bdi>`; };
 function periodLabel(kind, a, b) {
   if (kind === 'day') return fdate(a, { year: true });
   if (kind === 'month') return monthName(a);
   if (kind === 'year') return esc(S.info.year);
+  if (kind === 'range') return `${fdate(a, { day: false, year: true })} ${S.lang === 'fr' ? 'au' : 'إلى'} ${fdate(b, { day: false, year: true })}`;
   return `${fdate(a, { day: false })} ${S.lang === 'fr' ? 'au' : 'إلى'} ${fdate(b, { day: false, year: true })}`;
 }
 
@@ -112,15 +114,15 @@ function eventsBlock(data, a, b) {
 }
 
 /* ---------- the whole report ---------- */
-function reportHtml(kind, date) {
-  const [a, b] = period(kind, date), data = collect(a, b), c = tally(data.acts), i = S.info, P = R.parts;
-  const w = kind === 'day' || kind === 'week' ? planWeek(mondayOf(a)) : null;
+function reportHtml(a, b, P) {
+  const name = kindOf(a, b), kind = layoutOf(a, b), data = collect(a, b), c = tally(data.acts), i = S.info;
+  const w = mondayOf(a) === mondayOf(b) ? planWeek(mondayOf(a)) : null;
   const fig = (v, label) => `<div><b>${v}</b><span>${label}</span></div>`;
   const nAbs = Object.values(data.abs).flat().length;
   return `<table class="rp"><thead><tr><td><div class="rhead"><img src="img/logo.png" alt="" width="64" height="67">
       <div><b><bdi>${esc(i.school)}</bdi></b><span><bdi>${esc(i.level)}</bdi></span></div>
-      <div class="rhead-end"><b>${t('r_name')[kind]}</b><span>${periodLabel(kind, a, b)}</span></div></div></td></tr></thead><tbody><tr><td>
-    <h2>${t('r_name')[kind]}: ${periodLabel(kind, a, b)}</h2>
+      <div class="rhead-end"><b>${t('r_name')[name]}</b><span>${periodLabel(name, a, b)}</span></div></div></td></tr></thead><tbody><tr><td>
+    <h2>${t('r_name')[name]}: ${periodLabel(name, a, b)}</h2>
     <dl class="rinfo"><div><dt>${t('teacher')}</dt><dd><bdi>${esc(i.teacher) || '................'}</bdi></dd></div><div><dt>${t('year')}</dt><dd>${ltr(i.year)}</dd></div>
       ${w ? `<div><dt>${t('week')} ${w}</dt><dd>${unitLine(w)}</dd></div>` : ''}<div><dt>${t('r_made')}</dt><dd>${fdate(data.today, { day: false, year: true })}</dd></div></dl>
     ${section(t('r_summary'), `<div class="rfig">${kind === 'day' ? '' : fig(data.days.length, t('r_days'))}${fig(c.all, t('r_planned'))}${fig(c.done, t('r_done'))}${fig(pctText(c), t('r_rate'))}${S.pupils.length && P.abs ? fig(nAbs, t('r_absences')) : ''}</div>${c.all !== c.due ? `<p class="soft">${t('r_rate_note', { n: c.due })}</p>` : ''}`)}
@@ -136,20 +138,34 @@ function reportHtml(kind, date) {
 }
 
 /* ---------- screen ---------- */
+function prepareReport(kind, date) { [R.from, R.to] = period(kind, date); R.made = null; }
 function pageReports() {
-  const [a, b] = period(R.kind, V.date);
+  if (!R.from) prepareReport('week', V.date);
+  if (R.made && R.made.lang !== S.lang) makeReport(R.made); // language changed: same report, other language
+  const now = kindOf(R.from, R.to);
   return `<header class="head"><h1>${t('r_title')}</h1><p>${t('r_sub')}</p></header>
-  <div class="seg" role="group" aria-label="${t('r_title')}">${KINDS.map(k => `<button data-act="r-kind" data-id="${k}" aria-pressed="${k === R.kind}">${t('r_kinds')[k]}</button>`).join('')}</div>
-  <div class="bar">${R.kind === 'year' ? '' : `<button class="btn ico" data-act="r-move" data-n="-1" aria-label="${t('r_prev')}">${ICON.prev}</button>`}
-    <strong class="rlabel">${periodLabel(R.kind, a, b)}</strong>
-    ${R.kind === 'year' ? '' : `<button class="btn ico" data-act="r-move" data-n="1" aria-label="${t('r_next')}">${ICON.next}</button>
-    <label class="datepick"><span class="sr">${t('pick_date')}</span><input type="date" data-ch="date" value="${V.date}"></label>`}
-    <span class="grow"></span><button class="btn ink" data-act="r-print">${t('r_print')}</button></div>
-  <fieldset class="parts"><legend>${t('r_include')}</legend>${Object.keys(R.parts).map(k => `<label class="check"><input type="checkbox" data-part="${k}" ${R.parts[k] ? 'checked' : ''}><span>${t('r_parts')[k]}</span></label>`).join('')}</fieldset>
-  <p class="soft">${t('r_print_help')}</p>
-  <div class="paper">${reportHtml(R.kind, V.date)}</div>`;
+  <form class="rform" data-form="report" novalidate>
+    <div class="quick"><span id="rq">${t('r_quick')}</span><div class="seg" role="group" aria-labelledby="rq">${KINDS.map(k => `<button type="button" data-act="r-kind" data-id="${k}" aria-pressed="${k === now}">${t('r_kinds')[k]}</button>`).join('')}</div></div>
+    <div class="dates"><label class="field boxed"><b>${t('r_from')}</b><input type="date" data-rd="from" value="${R.from}"></label>
+      <label class="field boxed"><b>${t('r_to')}</b><input type="date" data-rd="to" value="${R.to}"></label></div>
+    <fieldset class="parts"><legend>${t('r_include')}</legend>${Object.keys(R.parts).map(k => `<label class="check"><input type="checkbox" data-part="${k}" ${R.parts[k] ? 'checked' : ''}><span>${t('r_parts')[k]}</span></label>`).join('')}</fieldset>
+    <button class="btn ink big">${t('r_make')}</button>
+  </form>
+  <div id="rout">${reportOut()}</div>`;
 }
+const reportOut = () => R.made ? `<div class="bar"><button class="btn ink" data-act="r-print">${t('r_print')}</button><button class="btn" data-act="r-close">${t('r_close')}</button><span class="soft">${t('r_print_help')}</span></div>
+  <div class="paper">${R.made.html}</div>` : '';
+function makeReport({ a, b, parts }) { R.made = { a, b, parts: { ...parts }, lang: S.lang, html: reportHtml(a, b, parts) }; }
+function submitReport() {
+  if (!R.from || !R.to) return toast(t('r_need'), true);
+  if (R.from > R.to) return toast(t('r_order'), true);
+  flush(); makeReport({ a: R.from, b: R.to, parts: R.parts });
+  const o = $('#rout'); o.innerHTML = reportOut(); o.className = ''; void o.offsetWidth; o.className = 'go-page';
+  o.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+/* any change in the form removes the old report, so it never contradicts the dates above it */
+function reportChanged() { R.made = null; $('#rout').innerHTML = ''; $('.seg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === kindOf(R.from || '2000-01-01', R.to || '2000-01-02'))); }
 function printReport() {
-  const [a] = period(R.kind, V.date);
-  doPrint(`<div class="port">${reportHtml(R.kind, V.date)}</div>`, `${t('r_name')[R.kind]} ${R.kind === 'year' ? S.info.year.replace(/\D+/g, '-') : R.kind === 'month' ? a.slice(0, 7) : a}`);
+  const { a, b, html } = R.made, k = kindOf(a, b);
+  doPrint(`<div class="port">${html}</div>`, `${t('r_name')[k]} ${k === 'year' ? S.info.year.replace(/\D+/g, '-') : k === 'month' ? a.slice(0, 7) : k === 'range' ? a + ' ' + b : a}`);
 }

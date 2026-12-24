@@ -12,7 +12,7 @@ Arabic by default, with a button to switch to French. Works on phone and compute
 | التوزيع | Annual plan of 34 weeks, plus a table to enter lessons of the other subjects |
 | المواعيد | The four exam periods and the holidays, all editable |
 | التلاميذ | Pupil list, absences, marks out of 10 |
-| التقارير | Day, week, month and year reports built from the notebook, with the school logo, to print or save as PDF |
+| التقارير | Choose any dates and click generate: a report built from the notebook, with the school logo, to print or save as PDF |
 | الإعدادات | Name, school, timetable, backup and restore |
 
 ## Data
