@@ -39,6 +39,11 @@ main { display: block; max-width: 68rem; margin: auto; padding: 1rem; }
 .link:disabled { text-decoration: none; cursor: default; }
 input[type=date], input[type=time], select { background: var(--page); border: 1px solid #9eabcb; border-radius: 4px; padding: .3rem .5rem; min-height: 2.75rem; max-width: 100%; }
 
+.login { max-width: 26rem; } .login .btn { width: 100%; }
+#cloud[hidden] { display: none; }
+#cloud[data-state=ok], #cloud[data-state=busy] { text-decoration: none; opacity: .9; font-size: .9rem; }
+#cloud[data-state=out], #cloud[data-state=wait] { background: var(--tack); color: #2b2300; border-radius: 4px; text-decoration: none; padding: 0 .8rem; }
+
 /* the notebook sheet */
 .sheet { background: linear-gradient(var(--red), var(--red)) var(--margin) 0 / 2px 100% no-repeat var(--page); box-shadow: 0 1px 0 #aab6d2, 0 3px 0 var(--page), 0 4px 0 #aab6d2; }
 [dir=rtl] .sheet { background-position: calc(100% - var(--margin)) 0; }

@@ -22,14 +22,16 @@ function freshState() {
   };
 }
 let S = freshState();
+let syncBase = null; // what the online database held at the last sync (see sync.js)
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) S = Object.assign(freshState(), JSON.parse(raw));
+    if (raw) { const { _base, ...d } = JSON.parse(raw); S = Object.assign(freshState(), d); syncBase = _base || null; }
   } catch (e) { console.warn('load failed', e); }
 }
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
+  /* notes and sync base are written together, so two open tabs can never mix them */
+  try { localStorage.setItem(KEY, JSON.stringify(syncBase ? { ...S, _base: syncBase } : S)); return true; }
   catch (e) { return false; }
 }
 /* A backup is accepted only if it has the exact shape the app writes. */

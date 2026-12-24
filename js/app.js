@@ -35,8 +35,16 @@ function toast(msg, bad) {
   const el = $('#toast'); el.textContent = msg; el.className = 'show' + (bad ? ' bad' : '');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.className = '', bad ? 6000 : 1500);
 }
-function commit(quiet) { const ok = save(); if (!ok) toast(t('save_fail'), true); else if (!quiet) toast(t('saved')); }
+function commit(quiet) { const ok = save(); syncSoon(); if (!ok) toast(t('save_fail'), true); else if (!quiet) toast(t('saved')); }
 function commitSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveTimer = 0; commit(); }, 500); }
+/* after a sync brought changes from another device: redraw, but never under her fingers */
+const typing = () => { const a = document.activeElement; return a && $('#main').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox'; };
+function refreshScreen() { if (typing()) Cloud.stale = true; else { Cloud.stale = false; render(); } }
+document.addEventListener('focusout', () => setTimeout(() => { if (Cloud.stale && !typing()) refreshScreen(); }, 200));
+function paintCloud() {
+  const b = $('#cloud'); b.hidden = !cloudOn();
+  b.textContent = cloudOn() ? t('cloud_' + Cloud.state) : ''; b.dataset.state = Cloud.state;
+}
 function flush() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = 0; commit(true); } }
 
 /* ============================================================ day page */
@@ -209,12 +217,36 @@ function pagePupils() {
 }
 
 /* ============================================================ settings */
+function accountBox() {
+  if (!cloudOn()) return '';
+  if (Cloud.user) return `<section class="unit" id="account"><h2>${t('account')}</h2><p>${t('signed_as')} <bdi>${esc(Cloud.user.email)}</bdi></p>
+    <div class="bar"><button class="btn" data-act="sync">${t('sync_now')}</button><button class="btn" data-act="signout">${t('signout')}</button></div>
+    <details><summary>${t('new_pw')}</summary><form class="login" data-form="pw"><input type="text" autocomplete="username" value="${esc(Cloud.user.email)}" hidden>
+      <label class="field boxed"><b>${t('new_pw_label')}</b><input type="password" name="pw" autocomplete="new-password" minlength="8" required dir="ltr"></label><button class="btn ink">${t('new_pw')}</button></form></details></section>`;
+  return `<section class="unit" id="account"><h2>${t('signin')}</h2><p>${t('signin_sub')}</p><form class="login" data-form="in">
+    <label class="field boxed"><b>${t('email')}</b><input type="email" name="email" autocomplete="username" required dir="ltr"></label>
+    <label class="field boxed"><b>${t('password')}</b><input type="password" name="pw" autocomplete="current-password" required dir="ltr"></label>
+    <button class="btn ink">${t('signin')}</button></form></section>`;
+}
+document.addEventListener('submit', async ev => {
+  const f = ev.target.closest('[data-form]'); if (!f) return; ev.preventDefault();
+  const b = $('button', f); b.disabled = true;
+  if (f.dataset.form === 'in') {
+    const err = await signIn(f.email.value.trim(), f.pw.value);
+    if (err) toast(t(err), true); else { await Cloud.busy; render(); }
+  } else {
+    const { error } = await Cloud.db.auth.updateUser({ password: f.pw.value });
+    if (error) toast(t('pw_bad'), true); else { f.reset(); toast(t('pw_ok')); }
+  }
+  b.disabled = false;
+});
 function pageSettings() {
   const opt = (v, none) => (none ? `<option value="">${t('none')}</option>` : '') + Object.keys(SUBJECTS).map(k => `<option value="${k}" ${k === v ? 'selected' : ''}>${subj(k)}</option>`).join('');
   const tt = [...S.timetable].sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
   return `<header class="head"><h1>${t('settings')}</h1></header>
   <section class="unit"><h2>${t('info')}</h2><div class="form">${['teacher', 'school', 'level', 'year'].map(k => `<label class="field boxed"><b>${t(k)}</b><input dir="auto" data-info="${k}" value="${esc(S.info[k])}"></label>`).join('')}</div></section>
-  <section class="unit"><h2>${t('backup')}</h2><p>${t('backup_sub')}</p><div class="bar"><button class="btn ink" data-act="export">${t('export')}</button>
+  ${accountBox()}
+  <section class="unit"><h2>${t('backup')}</h2><p>${t(cloudOn() ? 'backup_cloud' : 'backup_sub')}</p><div class="bar"><button class="btn ink" data-act="export">${t('export')}</button>
     <button class="btn" data-act="import">${t('import')}</button><input type="file" id="file" accept=".json,application/json" hidden></div></section>
   <section class="unit"><h2>${t('tt')}</h2><p>${t('tt_sub')}</p><div class="scroll"><table class="plan tt"><thead><tr><th>${t('day')}</th><th>${t('from')}</th><th>${t('to')}</th><th>${t('first')}</th><th>${t('second')}</th><th></th></tr></thead><tbody>
     ${tt.map(s => `<tr data-s="${s.id}"><td><select data-tt="day" aria-label="${t('day')}">${[1, 2, 3, 4, 5].map(d => `<option value="${d}" ${d === s.day ? 'selected' : ''}>${DAYS[S.lang][d]}</option>`).join('')}</select></td>
@@ -249,6 +281,7 @@ function render(top) {
   document.documentElement.lang = S.lang; document.documentElement.dir = ar ? 'rtl' : 'ltr';
   document.title = t('app');
   $('#brand').textContent = t('app');
+  paintCloud();
   $('#lang').textContent = t('lang_other'); $('#lang').lang = ar ? 'fr' : 'ar';
   $('#gear').textContent = t('settings'); $('#gear').toggleAttribute('aria-current', V.page === 'settings');
   $('#nav').innerHTML = PAGES.slice(0, 5).map(p => `<button data-act="page" data-page="${p}" ${p === V.page ? 'aria-current="page"' : ''}>${t('nav_' + p)}</button>`).join('');
@@ -310,7 +343,9 @@ const ACT = {
     a.download = 'modakira-' + todayIso() + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   },
   import: () => $('#file').click(),
-  reset: () => { if (confirm(t('reset_ask'))) { const lang = S.lang; S = freshState(); S.lang = lang; commit(); render(true); } },
+  sync: async () => { if (await syncNow()) toast(t('cloud_ok')); else toast(t('sync_fail'), true); },
+  signout: () => signOut(),
+  reset: () => { if (confirm(t(Cloud.user ? 'reset_cloud' : 'reset_ask'))) { const lang = S.lang; S = freshState(); S.lang = lang; commit(); render(true); } },
 };
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-act]'); if (b && !b.disabled) { flush(); ACT[b.dataset.act](b); } });
 
@@ -322,7 +357,7 @@ document.addEventListener('input', ev => {
   else if ('note' in d) (S.days[V.date] || (S.days[V.date] = {})).note = el.value;
   else if (d.other) { const [w, s] = d.other.split('.'); (S.other[w] || (S.other[w] = {}))[s] = el.value; }
   else if (d.info) S.info[d.info] = el.value;
-  else if (d.pname) S.pupils.find(p => p.id === d.pname).name = el.value;
+  else if (d.pname) { const p = S.pupils.find(x => x.id === d.pname); if (!p) return; p.name = el.value; }
   else return;
   commitSoon();
 });
@@ -379,3 +414,4 @@ V.exam = (S.exams.filter(e => e.dates[0] <= V.date).pop() || S.exams[0]).n;
 document.fonts && document.fonts.ready.then(() => $('#main').querySelectorAll('textarea').forEach(grow));
 window.addEventListener('resize', () => $('#main').querySelectorAll('textarea').forEach(grow));
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+startCloud();

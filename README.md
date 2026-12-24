@@ -16,7 +16,21 @@ Arabic by default, with a button to switch to French. Works on phone and compute
 
 ## Data
 
-Everything typed in the app stays in the browser of that device. Nothing is sent anywhere, and nothing personal is in this repository. Use "تحميل نسخة احتياطية" to back up or to move to another device.
+The app writes to the device first, so it works offline. When she is signed in, it also syncs with a PostgreSQL database on Supabase, so her phone and laptop show the same notebook.
+
+- Structure: `database/schema.sql` (11 tables: profile, timetable, plan position, exam dates, holidays, other lessons, day notes, lesson entries, pupils, absences, marks).
+- Security: row level security on every table. An account can only read and write its own rows; visitors without an account get nothing.
+- Conflicts: changes to different rows are merged. If the same row changed on two devices, the last device to sync wins.
+- No personal data is in this repository.
+
+### Connect the database
+
+1. Create a project on supabase.com.
+2. SQL Editor: paste `database/schema.sql` and click Run.
+3. Authentication: turn off new sign-ups, then Users > Add user > Create new user, with "Auto Confirm User" ticked.
+4. Put the project URL and the **publishable** key in `js/config.js`. Never put a secret or service_role key there: the file is public.
+
+Until step 4 is done, the app works on one device only.
 
 ## Choices made from the source documents
 
@@ -32,7 +46,10 @@ Everything typed in the app stays in the browser of that device. Nothing is sent
 - `js/data.js`: timetable, annual plan, exams, holidays
 - `js/i18n.js`: Arabic and French texts
 - `js/core.js`: storage and calendar rules
+- `js/sync.js`: login and synchronisation
+- `js/config.js`: address of the database
 - `js/app.js`: screens
+- `js/vendor/`: supabase-js (MIT)
 - `sw.js`: offline mode (raise the cache number when the file list changes)
 
 No build step: open `index.html`, or publish with GitHub Pages (Settings, Pages, Deploy from a branch, `main`, `/root`).
