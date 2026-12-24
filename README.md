@@ -7,7 +7,7 @@ Arabic by default, with a button to switch to French. Works on phone and compute
 
 | Page | What it does |
 | --- | --- |
-| اليوم | Sessions of the day with the lesson filled in from the annual plan; objectives, steps, homework, "done", notes, printing |
+| اليوم | Sessions of the day with the lesson filled in from the annual plan; objectives, attached documents, homework, "done", notes, printing |
 | الأسبوع | The whole week, printing of the week, and the plan week number if lessons run early or late |
 | التوزيع | Annual plan of 34 weeks, plus a table to enter lessons of the other subjects |
 | المواعيد | The four exam periods and the holidays, all editable |
@@ -19,7 +19,7 @@ Arabic by default, with a button to switch to French. Works on phone and compute
 
 The app writes to the device first, so it works offline. When she is signed in, it also syncs with a PostgreSQL database on Supabase, so her phone and laptop show the same notebook.
 
-- Structure: `database/schema.sql` (11 tables: profile, timetable, plan position, exam dates, holidays, other lessons, day notes, lesson entries, pupils, absences, marks).
+- Structure: `database/schema.sql` (12 tables: profile, timetable, plan position, exam dates, holidays, other lessons, day notes, lesson entries, attached documents, pupils, absences, marks).
 - Security: row level security on every table. An account can only read and write its own rows; visitors without an account get nothing.
 - Conflicts: changes to different rows are merged. If the same row changed on two devices, the last device to sync wins.
 - No personal data is in this repository.
@@ -27,7 +27,7 @@ The app writes to the device first, so it works offline. When she is signed in, 
 ### Connect the database
 
 1. Create a project on supabase.com.
-2. SQL Editor: paste `database/schema.sql` and click Run.
+2. SQL Editor: paste `database/schema.sql` and click Run, then do the same with `database/003_lesson_files.sql` (attached documents).
 3. Authentication: turn off new sign-ups, then Users > Add user > Create new user, with "Auto Confirm User" ticked.
 4. Put the project URL and the **publishable** key in `js/config.js`. Never put a secret or service_role key there: the file is public.
 
@@ -49,6 +49,7 @@ Until step 4 is done, the app works on one device only.
 - `js/core.js`: storage and calendar rules
 - `js/sync.js`: login and synchronisation
 - `js/config.js`: address of the database
+- `js/files.js`: attached documents
 - `js/reports.js`: reports
 - `js/app.js`: screens
 - `img/logo.png`: school logo (replace this file with a larger one of the same name to sharpen it everywhere)

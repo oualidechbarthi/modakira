@@ -19,6 +19,7 @@ const ICON = {
   day: svg('<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/>'), week: svg('<path d="M4 6h16v14H4zM4 10h16M9 10v10M15 10v10M8 3v3M16 3v3"/>'),
   plan: svg('<path d="M4 6h3M4 12h3M4 18h3M10 6h10M10 12h10M10 18h10"/>'), dates: svg('<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/>'),
   pupils: svg('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.6-6 6-6s6 2.4 6 6M16 5.2a3.2 3.2 0 010 5.6M17.5 14.4c2.2.8 3.5 2.9 3.5 5.6"/>'),
+  upload: svg('<path d="M12 15.5V4.5M7.5 8.5L12 4l4.5 4.5M4.5 14.5v3a2 2 0 002 2h11a2 2 0 002-2v-3"/>'),
   gear: svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>'),
   reports: svg('<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>'),
 };
@@ -51,7 +52,7 @@ function commit(quiet) { const ok = save(); syncSoon(); if (!ok) toast(t('save_f
 function commitSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveTimer = 0; commit(); }, 500); }
 /* after a sync brought changes from another device: redraw, but never under her fingers */
 const typing = () => { const a = document.activeElement; return a && $('#main').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox'; };
-function refreshScreen() { if (typing()) Cloud.stale = true; else { Cloud.stale = false; render(); } }
+function refreshScreen() { if (typing()) { Cloud.stale = true; document.querySelectorAll('[data-files]').forEach(ul => ul.innerHTML = filesHtml(V.date, ul.dataset.files)); } else { Cloud.stale = false; render(); } }
 document.addEventListener('focusout', () => setTimeout(() => { if (Cloud.stale && !typing()) refreshScreen(); }, 200));
 function paintCloud() {
   const b = $('#cloud'); b.hidden = !cloudOn();
@@ -123,7 +124,7 @@ function examNotice(d, ex) {
 }
 function activity(d, s, i) {
   const k = s.id + '.' + i, x = entry(d, s.id, i), w = planWeek(mondayOf(d)), u = w && unitOf(w);
-  const open = V.open.has(d + k), filled = x.goal || x.steps || x.hw;
+  const open = V.open.has(d + k), filled = x.goal || x.hw || filesOf(d, k).length;
   return `<div class="act ${tone(x.sub)} ${x.done ? 'done' : ''}" data-k="${k}">
     <div class="act-top">
       <h3>${subj(x.sub)}</h3>
@@ -135,7 +136,8 @@ function activity(d, s, i) {
     <details ${open ? 'open' : ''}><summary>${t('details')}${filled ? ' <i class="dot"></i>' : ''}</summary>
       <button class="link" data-act="suggest">${t('suggest')}</button>
       <label class="field"><b>${t('goal')}</b><textarea rows="2" dir="auto" data-f="goal">${esc(x.goal)}</textarea></label>
-      <label class="field"><b>${t('steps')}</b><textarea rows="3" dir="auto" data-f="steps">${esc(x.steps)}</textarea></label>
+      <div class="field docs" data-drop><b>${t('docs')}</b><ul class="files" data-files="${k}">${filesHtml(d, k)}</ul>
+        <label class="addfile" title="${t('f_add')}">${ICON.upload}<span>${t('f_add')}</span><small>${t('f_hint')}</small><input type="file" class="sr" multiple data-upload></label></div>
       <label class="field"><b>${t('hw')}</b><textarea rows="1" dir="auto" data-f="hw">${esc(x.hw)}</textarea></label>
     </details>
   </div>`;
@@ -307,8 +309,8 @@ function printDayHtml(d) {
   const w = planWeek(mondayOf(d)), ex = examOn(d);
   return `<section class="pp">${printHead({ title: t('app') })}
     <p class="pl"><b>${fdate(d, { year: true })}</b>${w ? `<span>${t('week')} ${w}</span><span>${unitLine(w)}</span>` : ''}${ex ? `<span>${examName(ex)}</span>` : ''}</p>
-    <table><thead><tr><th>${t('time')}</th><th>${t('subject')}</th><th>${t('title')}</th><th>${t('goal')}</th><th>${t('steps')}</th><th>${t('hw')}</th></tr></thead><tbody>
-    ${sessionsOn(d).map(s => s.subs.map((_, i) => { const x = entry(d, s.id, i); return `<tr>${i ? '' : `<td rowspan="${s.subs.length}">${ltr(s.start)}<br>${ltr(s.end)}</td>`}<td>${subj(x.sub)}</td>${[x.title, x.goal, x.steps, x.hw].map(v => `<td dir="auto">${esc(v).replace(/\n/g, '<br>')}</td>`).join('')}</tr>`; }).join('')).join('')}
+    <table><thead><tr><th>${t('time')}</th><th>${t('subject')}</th><th>${t('title')}</th><th>${t('goal')}</th><th>${t('docs')}</th><th>${t('hw')}</th></tr></thead><tbody>
+    ${sessionsOn(d).map(s => s.subs.map((_, i) => { const x = entry(d, s.id, i); return `<tr>${i ? '' : `<td rowspan="${s.subs.length}">${ltr(s.start)}<br>${ltr(s.end)}</td>`}<td>${subj(x.sub)}</td>${[x.title, x.goal, fileNames(d, x.key), x.hw].map(v => `<td dir="auto">${esc(v).replace(/\n/g, '<br>')}</td>`).join('')}</tr>`; }).join('')).join('')}
     </tbody></table><p class="pn"><b>${t('notes')}:</b> ${esc((S.days[d] || {}).note)}</p>
     <div class="sig"><span>${t('sig_t')}</span><span>${t('sig_d')}</span><span>${t('sig_i')}</span></div></section>`;
 }
@@ -377,11 +379,12 @@ const ACT = {
   suggest: b => {
     const k = b.closest('.act').dataset.k, [sid, i] = k.split('.'), x = entry(V.date, sid, +i), g = SUGGEST[x.sub];
     if (!x.title.trim()) return toast(t('need_title'), true);
-    if (x.goal && x.steps) return toast(t('suggest_none'));
-    if (!x.goal) setEntry(V.date, k, 'goal', g.g.replace('{t}', () => x.title));
-    if (!x.steps) setEntry(V.date, k, 'steps', g.s);
+    if (x.goal) return toast(t('suggest_none'));
+    setEntry(V.date, k, 'goal', g.g.replace('{t}', () => x.title));
     V.open.add(V.date + k); commit(); render();
   },
+  'file-open': b => openFile(b.dataset.id),
+  'file-del': b => deleteFile(b.dataset.id),
   'anchor-reset': () => { S.anchors = [{ monday: YEAR_START, week: 1 }]; commit(); render(); },
   'ex-add': b => { const e = S.exams[b.dataset.id - 1]; const last = e.dates[e.dates.length - 1] || todayIso(); e.dates.push(nextSchoolDay(last) || addDays(last, 1)); commit(); render(); },
   'ex-del': b => { const [n, i] = b.dataset.id.split('.'); S.exams[n - 1].dates.splice(+i, 1); commit(); render(); },
@@ -410,7 +413,7 @@ const ACT = {
   import: () => $('#file').click(),
   sync: async () => { if (await syncNow()) toast(t('synced')); else toast(t('sync_fail'), true); },
   signout: () => signOut(),
-  reset: () => { if (confirm(t(Cloud.user ? 'reset_cloud' : 'reset_ask'))) { const lang = S.lang; S = freshState(); S.lang = lang; commit(); render(true); } },
+  reset: async () => { if (confirm(t(Cloud.user ? 'reset_cloud' : 'reset_ask'))) { if (!await deleteAllFiles()) return toast(t('f_nodel'), true); const lang = S.lang; S = freshState(); S.lang = lang; commit(); render(true); } },
 };
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-act]'); if (b && !b.disabled) { flush(); ACT[b.dataset.act](b); } });
 
@@ -429,10 +432,19 @@ document.addEventListener('input', ev => {
   else return;
   commitSoon();
 });
+/* ---------- files dropped on the documents box ---------- */
+for (const type of ['dragover', 'dragleave', 'drop']) document.addEventListener(type, ev => {
+  if (!ev.dataTransfer || ![...ev.dataTransfer.types].includes('Files')) return;
+  ev.preventDefault(); // a file dropped beside the box must not replace the app
+  const box = ev.target.closest && ev.target.closest('[data-drop]');
+  document.querySelectorAll('.dropping').forEach(x => x !== box && x.classList.remove('dropping'));
+  if (box) { box.classList.toggle('dropping', type === 'dragover'); if (type === 'drop') addFiles(V.date, box.closest('.act').dataset.k, [...ev.dataTransfer.files]); }
+});
 /* ---------- choices ---------- */
 document.addEventListener('change', ev => {
   const el = ev.target, d = el.dataset;
   if (el.id === 'file') return importFile(el);
+  if ('upload' in d) { const list = [...el.files]; el.value = ''; return void addFiles(V.date, el.closest('.act').dataset.k, list); }
   if ('done' in d) { const a = el.closest('.act'); setEntry(V.date, a.dataset.k, 'done', el.checked); a.classList.toggle('done', el.checked);
     const [n, all] = dayCount(V.date), p = $('#prog'); p.lastElementChild.textContent = progressText(n, all); // change only what moved
     $(`[data-leaf="${a.dataset.k}"]`).classList.toggle('on', el.checked); p.classList.toggle('all', n === all);

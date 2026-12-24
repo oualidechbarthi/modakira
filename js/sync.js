@@ -23,6 +23,7 @@ const TABLES = {
     const [sid, i] = k.split('.');
     return { day, session_id: sid, activity: +i, title: nul(x.title), objectives: nul(x.goal), steps: nul(x.steps), homework: nul(x.hw), done: !!x.done };
   }).filter(r => r.title || r.objectives || r.steps || r.homework || r.done)) },
+  lesson_files: { key: ['file_id'], rows: s => s.files.map(f => { const [sid, i] = f.key.split('.'); return { file_id: f.id, day: f.day, session_id: sid, activity: +i, file_name: f.name, mime_type: nul(f.type), size_bytes: f.size }; }) },
   pupils: { key: ['pupil_id'], rows: s => s.pupils.map((p, i) => ({ pupil_id: p.id, full_name: p.name, position: i })) },
   absences: { key: ['day', 'pupil_id'], rows: s => Object.entries(s.abs).flatMap(([day, a]) => a.map(id => ({ day, pupil_id: id }))) },
   marks: { key: ['exam_no', 'pupil_id', 'subject'], rows: s => Object.entries(s.marks).flatMap(([n, ps]) => Object.entries(ps).flatMap(([id, m]) => Object.entries(m).map(([k, v]) => ({ exam_no: +n, pupil_id: id, subject: k, mark: v })))) },
@@ -52,6 +53,7 @@ function unflatten(m, lang) { // { table: { key: row } } -> S
     const e = {}; if (r.title) e.title = r.title; if (r.objectives) e.goal = r.objectives; if (r.steps) e.steps = r.steps; if (r.homework) e.hw = r.homework; if (r.done) e.done = true;
     const d = day(r.day); (d.e || (d.e = {}))[r.session_id + '.' + r.activity] = e;
   }
+  s.files = v('lesson_files').sort((x, y) => x.file_id.localeCompare(y.file_id)).map(r => ({ id: r.file_id, day: r.day, key: r.session_id + '.' + r.activity, name: r.file_name, type: r.mime_type || '', size: r.size_bytes }));
   s.pupils = v('pupils').sort((x, y) => x.position - y.position || x.pupil_id.localeCompare(y.pupil_id)).map(r => ({ id: r.pupil_id, name: r.full_name }));
   const known = new Set(s.pupils.map(x => x.id)); // a pupil deleted elsewhere takes absences and marks along
   for (const r of v('absences')) if (known.has(r.pupil_id)) (s.abs[r.day] || (s.abs[r.day] = [])).push(r.pupil_id);
@@ -106,7 +108,7 @@ async function fetchAll(uid) {
 const rowShape = (() => {
   const s = freshState();
   s.other = { 1: { geo: 'x' } }; s.days = { '2026-09-07': { note: 'x', e: { 'mon1.0': { done: true } } } };
-  s.pupils = [{ id: 'x', name: 'x' }]; s.abs = { '2026-09-07': ['x'] }; s.marks = { 1: { x: { ar: 1 } } };
+  s.files = [{ id: 'x', day: '2026-09-07', key: 'mon1.0', name: 'x', type: '', size: 1 }]; s.pupils = [{ id: 'x', name: 'x' }]; s.abs = { '2026-09-07': ['x'] }; s.marks = { 1: { x: { ar: 1 } } };
   const f = flatten(s), o = {}; for (const t of NAMES) o[t] = Object.values(f[t])[0]; return o;
 })();
 

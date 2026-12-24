@@ -16,6 +16,7 @@ function freshState() {
     holidays: clone(DEFAULT_HOLIDAYS),
     other: {},   // other[week]['islam'] = title of the 1st session, ['islam.2'] = 2nd session...
     days: {},    // days[date] = { note, e: { "mon1.0": {title, goal, steps, hw, done} } }
+    files: [],   // [{id, day, key: 'mon1.0', name, type, size}] — the files themselves are online
     pupils: [],  // [{id, name}]
     abs: {},     // abs[date] = [pupilId]
     marks: {},   // marks[examNumber][pupilId] = {ar, is, so}
@@ -43,6 +44,7 @@ function validBackup(d) {
     && Array.isArray(d.anchors) && d.anchors.length > 0 && d.anchors.every(a => iso(a.monday) && a.week >= 1)
     && Array.isArray(d.exams) && d.exams.length === 4 && d.exams.every((e, i) => e.n === i + 1 && Array.isArray(e.dates) && e.dates.every(iso))
     && Array.isArray(d.holidays) && d.holidays.every(h => id(h.id) && iso(h.from) && iso(h.to))
+    && (d.files === undefined || Array.isArray(d.files) && d.files.every(f => id(f.id) && iso(f.day) && /^[\w-]+\.[01]$/.test(f.key) && typeof f.name === 'string' && f.size >= 0))
     && Array.isArray(d.pupils) && d.pupils.every(p => id(p.id) && typeof p.name === 'string');
 }
 
@@ -114,7 +116,7 @@ function entry(date, sid, i) {
   const p = planned(planWeek(mondayOf(date)), session.subs[i], slot);
   const edited = own.title !== undefined && own.title !== p.title;
   return { sub: session.subs[i], title: own.title !== undefined ? own.title : p.title, a: edited ? 0 : p.a, b: p.b,
-    goal: own.goal || '', steps: own.steps || '', hw: own.hw || '', done: !!own.done };
+    key: sid + '.' + i, goal: own.goal || '', steps: own.steps || '', hw: own.hw || '', done: !!own.done };
 }
 function setEntry(date, key, field, value) {
   const d = S.days[date] || (S.days[date] = {});

@@ -57,7 +57,7 @@ const section = (title, html) => html ? `<section class="rsec"><h3>${title}</h3>
 
 function lessonRows(acts) { // full detail, used for a day and a week
   return acts.map(x => `<tr>${x.first ? `<td rowspan="${x.span}" class="rt">${ltr(x.start)}<br>${ltr(x.end)}</td>` : ''}<td>${subj(x.sub)}</td>
-    <td><strong><bdi>${titleOf(x)}</bdi></strong>${more(t('goal'), x.goal)}${more(t('steps'), x.steps)}${more(t('hw'), x.hw)}</td><td>${stateTag(x)}</td></tr>`).join('');
+    <td><strong><bdi>${titleOf(x)}</bdi></strong>${more(t('goal'), x.goal)}${more(t('docs'), fileNames(x.date, x.key))}${more(t('hw'), x.hw)}</td><td>${stateTag(x)}</td></tr>`).join('');
 }
 function lessonsDetail(kind, data) {
   if (!data.acts.length) return `<p>${t('r_nothing')}</p>`;
@@ -66,7 +66,7 @@ function lessonsDetail(kind, data) {
     const weeks = [...new Set(data.days.map(mondayOf))];
     return weeks.map(m => { const w = planWeek(m), acts = data.acts.filter(x => mondayOf(x.date) === m);
       return `<h4>${w ? `${t('week')} ${w}${S.lang === 'ar' ? '،' : ','} ${unitLine(w)}` : fdate(m)}</h4><table class="rles"><thead><tr><th>${t('r_date')}</th><th>${t('subject')}</th><th>${t('title')}</th><th>${t('r_state')}</th></tr></thead><tbody>
-        ${acts.map((x, i) => `<tr>${i && acts[i - 1].date === x.date ? '' : `<td rowspan="${acts.filter(y => y.date === x.date).length}" class="rt">${DAYS[S.lang][dow(x.date)]}<br>${shortDate(x.date)}</td>`}<td>${subj(x.sub)}</td><td><bdi>${titleOf(x)}</bdi>${more(t('goal'), x.goal)}${more(t('hw'), x.hw)}</td><td>${stateTag(x)}</td></tr>`).join('')}</tbody></table>`; }).join('');
+        ${acts.map((x, i) => `<tr>${i && acts[i - 1].date === x.date ? '' : `<td rowspan="${acts.filter(y => y.date === x.date).length}" class="rt">${DAYS[S.lang][dow(x.date)]}<br>${shortDate(x.date)}</td>`}<td>${subj(x.sub)}</td><td><bdi>${titleOf(x)}</bdi>${more(t('goal'), x.goal)}${more(t('docs'), fileNames(x.date, x.key))}${more(t('hw'), x.hw)}</td><td>${stateTag(x)}</td></tr>`).join('')}</tbody></table>`; }).join('');
   }
   return data.days.map(d => `${kind === 'week' ? `<h4>${fdate(d)}</h4>` : ''}<table class="rles"><thead><tr><th>${t('time')}</th><th>${t('subject')}</th><th>${t('title')}</th><th>${t('r_state')}</th></tr></thead><tbody>${lessonRows(data.acts.filter(x => x.date === d))}</tbody></table>`).join('');
 }
