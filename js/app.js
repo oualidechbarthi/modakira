@@ -143,12 +143,15 @@ function pageWeek() {
 }
 
 /* ============================================================ annual plan */
-/* one line per weekly session of the subject; an empty line shows, in grey, the lesson that continues */
-function otherCell(w, sub) {
-  const slots = slotsOf(sub), many = slots.length > 1;
-  return (slots.length ? slots : [null]).map((o, i) => {
-    const k = slotKey(sub, i + 1), when = o ? DAYS[S.lang][o.s.day] + ' ' + o.s.start : '';
-    return `<label class="slot">${many ? `<small>${DAYS[S.lang][o.s.day]} ${ltr(o.s.start)}</small>` : ''}<input dir="auto" data-other="${w}|${k}" aria-label="${subj(sub)} ${w} ${when}" placeholder="${i ? esc(otherTitle(w, sub, i)) : ''}" value="${esc((S.other[w] || {})[k])}"></label>`;
+/* One line per session of the subject, with its day and time from the timetable.
+   A session that falls on a holiday shows the holiday instead of a line to fill.
+   An empty line shows, in grey, the lesson that continues. */
+function otherCell(w, sub, monday) {
+  return slotsOf(sub).map((o, i) => {
+    const k = slotKey(sub, i + 1), own = (S.other[w] || {})[k], hol = monday && holidayOn(addDays(monday, o.s.day - 1));
+    const label = `<small>${DAYS[S.lang][o.s.day]} ${ltr(o.s.start)}</small>`;
+    if (hol && !own) return `<div class="slot off">${label}<span>${esc(L(hol))}</span></div>`;
+    return `<label class="slot">${label}<input dir="auto" data-other="${w}|${k}" data-n="${i}" aria-label="${subj(sub)} ${w} ${DAYS[S.lang][o.s.day]} ${o.s.start}" placeholder="${i ? esc(otherTitle(w, sub, i)) : ''}" value="${esc(own)}"></label>`;
   }).join('');
 }
 function pagePlan() {
@@ -165,7 +168,7 @@ function pagePlan() {
   ${special(1)}${UNITS.slice(0, 3).map(unit).join('')}${special(17)}${UNITS.slice(3).map(unit).join('')}${special(33)}${special(34)}
   <section class="unit"><h2>${t('other_title')}</h2><p>${t('other_sub')}</p>
     <div class="scroll"><table class="plan edit"><thead><tr><th>${t('week')}</th>${OTHER_SUBJECTS.map(s => `<th>${subj(s)}</th>`).join('')}</tr></thead><tbody>
-    ${Array.from({ length: LAST_WEEK }, (_, i) => i + 1).map(w => `<tr>${wk(w)}${OTHER_SUBJECTS.map(s => `<td>${otherCell(w, s)}</td>`).join('')}</tr>`).join('')}
+    ${Array.from({ length: LAST_WEEK }, (_, i) => i + 1).map(w => `<tr>${wk(w)}${OTHER_SUBJECTS.map(s => `<td>${otherCell(w, s, st[w])}</td>`).join('')}</tr>`).join('')}
     </tbody></table></div></section>`;
 }
 
@@ -365,7 +368,7 @@ document.addEventListener('input', ev => {
   else if ('note' in d) (S.days[V.date] || (S.days[V.date] = {})).note = el.value;
   else if (d.other) {
     const [w, k] = d.other.split('|'), sub = k.split('.')[0]; (S.other[w] || (S.other[w] = {}))[k] = el.value;
-    el.closest('td').querySelectorAll('input').forEach((x, i) => { if (i) x.placeholder = otherTitle(w, sub, i); });
+    el.closest('td').querySelectorAll('input').forEach(x => { if (+x.dataset.n) x.placeholder = otherTitle(w, sub, +x.dataset.n); });
   }
   else if (d.info) S.info[d.info] = el.value;
   else if (d.pname) { const p = S.pupils.find(x => x.id === d.pname); if (!p) return; p.name = el.value; }
