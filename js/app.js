@@ -233,7 +233,7 @@ document.addEventListener('submit', async ev => {
   const b = $('button', f); b.disabled = true;
   if (f.dataset.form === 'in') {
     const err = await signIn(f.email.value.trim(), f.pw.value);
-    if (err) toast(t(err), true); else { await Cloud.busy; render(); }
+    if (err) toast(t(err), true); else { const ok = await Cloud.busy; render(true); toast(t(ok ? 'synced' : 'sync_fail'), !ok); }
   } else {
     const { error } = await Cloud.db.auth.updateUser({ password: f.pw.value });
     if (error) toast(t('pw_bad'), true); else { f.reset(); toast(t('pw_ok')); }
@@ -244,8 +244,8 @@ function pageSettings() {
   const opt = (v, none) => (none ? `<option value="">${t('none')}</option>` : '') + Object.keys(SUBJECTS).map(k => `<option value="${k}" ${k === v ? 'selected' : ''}>${subj(k)}</option>`).join('');
   const tt = [...S.timetable].sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
   return `<header class="head"><h1>${t('settings')}</h1></header>
-  <section class="unit"><h2>${t('info')}</h2><div class="form">${['teacher', 'school', 'level', 'year'].map(k => `<label class="field boxed"><b>${t(k)}</b><input dir="auto" data-info="${k}" value="${esc(S.info[k])}"></label>`).join('')}</div></section>
   ${accountBox()}
+  <section class="unit"><h2>${t('info')}</h2><div class="form">${['teacher', 'school', 'level', 'year'].map(k => `<label class="field boxed"><b>${t(k)}</b><input dir="auto" data-info="${k}" value="${esc(S.info[k])}"></label>`).join('')}</div></section>
   <section class="unit"><h2>${t('backup')}</h2><p>${t(cloudOn() ? 'backup_cloud' : 'backup_sub')}</p><div class="bar"><button class="btn ink" data-act="export">${t('export')}</button>
     <button class="btn" data-act="import">${t('import')}</button><input type="file" id="file" accept=".json,application/json" hidden></div></section>
   <section class="unit"><h2>${t('tt')}</h2><p>${t('tt_sub')}</p><div class="scroll"><table class="plan tt"><thead><tr><th>${t('day')}</th><th>${t('from')}</th><th>${t('to')}</th><th>${t('first')}</th><th>${t('second')}</th><th></th></tr></thead><tbody>
@@ -343,7 +343,7 @@ const ACT = {
     a.download = 'modakira-' + todayIso() + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   },
   import: () => $('#file').click(),
-  sync: async () => { if (await syncNow()) toast(t('cloud_ok')); else toast(t('sync_fail'), true); },
+  sync: async () => { if (await syncNow()) toast(t('synced')); else toast(t('sync_fail'), true); },
   signout: () => signOut(),
   reset: () => { if (confirm(t(Cloud.user ? 'reset_cloud' : 'reset_ask'))) { const lang = S.lang; S = freshState(); S.lang = lang; commit(); render(true); } },
 };
