@@ -6,5 +6,5 @@
    NEVER put a "secret" or "service_role" key here: this file is public.
    Left empty, the app works on this device only.
    ============================================================ */
-const SUPABASE_URL = '';
-const SUPABASE_KEY = '';
+const SUPABASE_URL = 'https://pkyzytuaxguidalpwjho.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_TaU2F9VPnbLUiOwjWm7B2Q_vDrztEBB';
