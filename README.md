@@ -12,6 +12,7 @@ Arabic by default, with a button to switch to French. Works on phone and compute
 | التوزيع | Annual plan of 34 weeks, plus a table to enter lessons of the other subjects |
 | المواعيد | The four exam periods and the holidays, all editable |
 | التلاميذ | Pupil list, absences, marks out of 10 |
+| التقارير | Day, week, month and year reports built from the notebook, with the school logo, to print or save as PDF |
 | الإعدادات | Name, school, timetable, backup and restore |
 
 ## Data
@@ -48,7 +49,9 @@ Until step 4 is done, the app works on one device only.
 - `js/core.js`: storage and calendar rules
 - `js/sync.js`: login and synchronisation
 - `js/config.js`: address of the database
+- `js/reports.js`: reports
 - `js/app.js`: screens
+- `img/logo.png`: school logo (replace this file with a larger one of the same name to sharpen it everywhere)
 - `js/vendor/`: supabase-js (MIT)
 - `sw.js`: offline mode (raise the cache number when the file list changes)
 

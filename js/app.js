@@ -10,7 +10,16 @@ const ltr = s => `<bdi dir="ltr">${esc(s)}</bdi>`;       // times and numbers st
 
 /* view state (not saved) */
 const V = { page: 'day', date: null, tab: 'abs', exam: 1, edit: null, open: new Set() };
-const PAGES = ['day', 'week', 'plan', 'dates', 'pupils', 'settings'];
+const PAGES = ['day', 'week', 'plan', 'dates', 'pupils', 'reports', 'settings'];
+/* small line icons; prev and next follow the reading direction (flipped in CSS for Arabic) */
+const svg = (d, c = '') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  prev: svg('<path d="M15 5l-7 7 7 7"/>', 'dir'), next: svg('<path d="M9 5l7 7-7 7"/>', 'dir'),
+  day: svg('<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/>'), week: svg('<path d="M4 6h16v14H4zM4 10h16M9 10v10M15 10v10M8 3v3M16 3v3"/>'),
+  plan: svg('<path d="M4 6h3M4 12h3M4 18h3M10 6h10M10 12h10M10 18h10"/>'), dates: svg('<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/>'),
+  pupils: svg('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.6-6 6-6s6 2.4 6 6M16 5.2a3.2 3.2 0 010 5.6M17.5 14.4c2.2.8 3.5 2.9 3.5 5.6"/>'),
+  reports: svg('<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>'),
+};
 
 /* ---------- formatting ---------- */
 function fdate(s, { day = true, year = false } = {}) {
@@ -35,7 +44,8 @@ function toast(msg, bad) {
   const el = $('#toast'); el.textContent = msg; el.className = 'show' + (bad ? ' bad' : '');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.className = '', bad ? 6000 : 1500);
 }
-function commit(quiet) { const ok = save(); syncSoon(); if (!ok) toast(t('save_fail'), true); else if (!quiet) toast(t('saved')); }
+/* signed in, the header already says "saved": no message on top of it */
+function commit(quiet) { const ok = save(); syncSoon(); if (!ok) toast(t('save_fail'), true); else if (!quiet && !Cloud.user) toast(t('saved')); }
 function commitSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveTimer = 0; commit(); }, 500); }
 /* after a sync brought changes from another device: redraw, but never under her fingers */
 const typing = () => { const a = document.activeElement; return a && $('#main').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox'; };
@@ -64,19 +74,21 @@ function pageDay() {
     </section>`).join('');
   return `
   <div class="bar">
-    <button class="btn" data-act="day" data-n="-1">${t('prev_day')}</button>
-    <button class="btn" data-act="day" data-n="1">${t('next_day')}</button>
+    <button class="btn ico" data-act="day" data-n="-1" aria-label="${t('prev_day')}" title="${t('prev_day')}">${ICON.prev}</button>
     <label class="datepick"><span class="sr">${t('pick_date')}</span><input type="date" data-ch="date" value="${d}"></label>
+    <button class="btn ico" data-act="day" data-n="1" aria-label="${t('next_day')}" title="${t('next_day')}">${ICON.next}</button>
     ${d !== todayIso() ? `<button class="btn" data-act="goto" data-date="${todayIso()}">${t('today')}</button>` : ''}
     <span class="grow"></span>
-    ${free ? '' : `<button class="btn ink" data-act="print-day">${t('print_day')}</button>`}
+    ${free ? '' : `<button class="btn" data-act="report" data-id="day">${t('r_open')}</button><button class="btn ink" data-act="print-day">${t('print_day')}</button>`}
   </div>
+  ${dayStrip(d)}
   <article class="sheet">
     <header class="sheet-head">
       <h1>${fdate(d, { year: true })}</h1>
       <p>${w ? `${t('week')} ${w}، ${unitLine(w)}`.replace('،', S.lang === 'fr' ? ',' : '،') : hol ? t('holiday_week') : t('out_plan')}</p>
       ${S.info.teacher ? '' : `<button class="link" data-act="page" data-page="settings">${t('add_name')}</button>`}
       ${examNotice(d, ex)}
+      ${free ? '' : `<div class="prog" id="prog">${progress(d)}</div>`}
     </header>
     ${body}
     <section class="ses note"><div class="time"></div><div class="acts">
@@ -84,6 +96,14 @@ function pageDay() {
     </div></section>
   </article>`;
 }
+/* the school week at a glance: one tap to change day, a green line fills as activities are done */
+const dayCount = d => { const x = sessionsOn(d).flatMap(s => s.subs.map((_, i) => entry(d, s.id, i))); return [x.filter(e => e.done).length, x.length]; };
+function dayStrip(d) {
+  const m = mondayOf(d);
+  return `<nav class="strip">${[0, 1, 2, 3, 4].map(i => { const x = addDays(m, i), [a, b] = dayCount(x), h = holidayOn(x);
+    return `<button data-act="goto-day" data-date="${x}" ${x === d ? 'aria-current="date"' : ''} class="${x === todayIso() ? 'today' : ''} ${h ? 'off' : ''}"><span>${DAYS[S.lang][i + 1]}</span><b>${toD(x).getUTCDate()}</b><i style="--p:${!h && b ? a / b : 0}"></i></button>`; }).join('')}</nav>`;
+}
+function progress(d) { const [a, b] = dayCount(d); return `<span>${t('of_done', { a, b })}</span><i style="--p:${b ? a / b : 0}"></i>`; }
 function examNotice(d, ex) {
   if (ex) return `<p class="exam">${examName(ex)}, ${t('exam_today', { a: ex.dates.indexOf(d) + 1, b: ex.dates.length })}</p>`.replace(', ', S.lang === 'ar' ? '، ' : ', ');
   const nx = S.exams.filter(e => e.dates.length && e.dates[0] > d).sort((a, b) => a.dates[0].localeCompare(b.dates[0]))[0];
@@ -130,11 +150,11 @@ function pageWeek() {
   const moved = S.anchors.length > 1;
   return `
   <div class="bar">
-    <button class="btn" data-act="day" data-n="-7">${t('prev_week')}</button>
-    <button class="btn" data-act="day" data-n="7">${t('next_week')}</button>
+    <button class="btn ico" data-act="day" data-n="-7" aria-label="${t('prev_week')}" title="${t('prev_week')}">${ICON.prev}</button>
+    <button class="btn ico" data-act="day" data-n="7" aria-label="${t('next_week')}" title="${t('next_week')}">${ICON.next}</button>
     ${m !== mondayOf(todayIso()) ? `<button class="btn" data-act="thisweek">${t('this_week')}</button>` : ''}
     <span class="grow"></span>
-    ${teach ? `<button class="btn ink" data-act="print-week">${t('print_week')}</button>` : ''}
+    ${teach ? `<button class="btn" data-act="report" data-id="week">${t('r_open_week')}</button><button class="btn ink" data-act="print-week">${t('print_week')}</button>` : ''}
   </div>
   <header class="head"><h1>${fdate(m, { day: false })} ${S.lang === 'fr' ? 'au' : 'إلى'} ${fdate(addDays(m, 4), { day: false, year: true })}</h1><p>${w ? unitLine(w) : teach ? t('out_plan') : t('holiday_week')}</p></header>
   ${rows}
@@ -207,8 +227,8 @@ function pagePupils() {
   let body;
   if (tab === 'abs') {
     const A = S.abs[V.date] || [], h = holidayOn(V.date);
-    body = `<div class="bar"><button class="btn" data-act="day" data-n="-1">${t('prev_day')}</button><button class="btn" data-act="day" data-n="1">${t('next_day')}</button>
-      <label class="datepick"><span class="sr">${t('pick_date')}</span><input type="date" data-ch="date" value="${V.date}"></label></div>
+    body = `<div class="bar"><button class="btn ico" data-act="day" data-n="-1" aria-label="${t('prev_day')}">${ICON.prev}</button>
+      <label class="datepick"><span class="sr">${t('pick_date')}</span><input type="date" data-ch="date" value="${V.date}"></label><button class="btn ico" data-act="day" data-n="1" aria-label="${t('next_day')}">${ICON.next}</button></div>
       <h2>${fdate(V.date, { year: true })}</h2>${h ? `<p class="warn">${esc(L(h))}</p>` : ''}<p id="absn">${t('abs_count', { n: A.length })}</p>
       <ul class="pupils">${S.pupils.map((p, i) => `<li><span>${i + 1}. <bdi>${esc(p.name)}</bdi></span><label class="check red"><input type="checkbox" data-abs="${p.id}" ${A.includes(p.id) ? 'checked' : ''}><span>${t('absent')}</span></label></li>`).join('')}</ul>`;
   } else if (tab === 'marks') {
@@ -271,7 +291,7 @@ function pageSettings() {
 /* ============================================================ printing */
 function printHead(extra) {
   const i = S.info;
-  return `<div class="ph"><div>${t('school')}: <bdi>${esc(i.school)}</bdi><br>${t('level')}: <bdi>${esc(i.level)}</bdi></div><h1>${extra.title}</h1><div>${t('teacher')}: <bdi>${esc(i.teacher) || '................'}</bdi><br>${t('year')}: ${ltr(i.year)}</div></div>`;
+  return `<div class="ph"><div class="ph-logo"><img src="img/logo.png" alt="" width="60" height="63"><div>${t('school')}: <bdi>${esc(i.school)}</bdi><br>${t('level')}: <bdi>${esc(i.level)}</bdi></div></div><h1>${extra.title}</h1><div>${t('teacher')}: <bdi>${esc(i.teacher) || '................'}</bdi><br>${t('year')}: ${ltr(i.year)}</div></div>`;
 }
 function printDayHtml(d) {
   const w = planWeek(mondayOf(d)), ex = examOn(d);
@@ -282,12 +302,19 @@ function printDayHtml(d) {
     </tbody></table><p class="pn"><b>${t('notes')}:</b> ${esc((S.days[d] || {}).note)}</p>
     <div class="sig"><span>${t('sig_t')}</span><span>${t('sig_d')}</span><span>${t('sig_i')}</span></div></section>`;
 }
-function doPrint(html) { flush(); $('#print').innerHTML = html; window.print(); }
+/* the page title becomes the suggested PDF file name */
+async function doPrint(html, name) {
+  flush(); $('#print').innerHTML = html;
+  await Promise.all([...$('#print').querySelectorAll('img')].map(i => i.decode().catch(() => {}))); // no missing logo
+  if (name) document.title = name;
+  window.print(); document.title = t('app');
+}
 
 /* ============================================================ shell */
-const VIEWS = { day: pageDay, week: pageWeek, plan: pagePlan, dates: pageDates, pupils: pagePupils, settings: pageSettings };
+const VIEWS = { day: pageDay, week: pageWeek, plan: pagePlan, dates: pageDates, pupils: pagePupils, reports: pageReports, settings: pageSettings };
 const grow = el => { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; };
-function render(top) {
+/* move = 'next' | 'prev' | 'page': the content slides the way she is going */
+function render(top, move) {
   const ar = S.lang === 'ar';
   document.documentElement.lang = S.lang; document.documentElement.dir = ar ? 'rtl' : 'ltr';
   document.title = t('app');
@@ -295,22 +322,28 @@ function render(top) {
   paintCloud();
   $('#lang').textContent = t('lang_other'); $('#lang').lang = ar ? 'fr' : 'ar';
   $('#gear').textContent = t('settings'); $('#gear').toggleAttribute('aria-current', V.page === 'settings');
-  $('#nav').innerHTML = PAGES.slice(0, 5).map(p => `<button data-act="page" data-page="${p}" ${p === V.page ? 'aria-current="page"' : ''}>${t('nav_' + p)}</button>`).join('');
-  $('#main').innerHTML = VIEWS[V.page]();
+  $('#nav').innerHTML = PAGES.slice(0, 6).map(p => `<button data-act="page" data-page="${p}" ${p === V.page ? 'aria-current="page"' : ''}>${ICON[p]}<span>${t('nav_' + p)}</span></button>`).join('');
+  const main = $('#main'); main.innerHTML = VIEWS[V.page]();
+  if (move) { main.className = ''; void main.offsetWidth; main.className = 'go-' + move; }
   $('#main').querySelectorAll('textarea').forEach(grow);
   if (top) window.scrollTo(0, 0);
 }
-function go(page) { V.page = page; V.edit = null; if (location.hash !== '#' + page) history.pushState(null, '', '#' + page); render(true); }
+function go(page) { V.page = page; V.edit = null; if (location.hash !== '#' + page) history.pushState(null, '', '#' + page); render(true, 'page'); }
 
 /* ---------- clicks ---------- */
 const ACT = {
   page: b => go(b.dataset.page),
   goto: b => { V.date = b.dataset.date; go('day'); },
   'goto-week': b => { V.date = b.dataset.date; go('week'); },
-  day: b => { V.date = addDays(V.date, +b.dataset.n); render(); },
-  thisweek: () => { V.date = todayIso(); render(); },
+  'goto-day': b => { const back = b.dataset.date < V.date; V.date = b.dataset.date; render(false, back ? 'prev' : 'next'); },
+  report: b => { R.kind = b.dataset.id; go('reports'); },
+  'r-kind': b => { R.kind = b.dataset.id; render(false, 'page'); },
+  'r-move': b => { V.date = movePeriod(R.kind, V.date, +b.dataset.n); render(false, +b.dataset.n < 0 ? 'prev' : 'next'); },
+  'r-print': () => printReport(),
+  day: b => { V.date = addDays(V.date, +b.dataset.n); render(false, +b.dataset.n < 0 ? 'prev' : 'next'); },
+  thisweek: () => { V.date = todayIso(); render(false, 'page'); },
   lang: () => { S.lang = S.lang === 'ar' ? 'fr' : 'ar'; commit(true); render(); },
-  tab: b => { V.tab = b.dataset.id; render(); },
+  tab: b => { V.tab = b.dataset.id; render(false, 'page'); },
   edit: b => { V.edit = V.edit === b.dataset.id ? null : b.dataset.id; render(); },
   'print-day': () => doPrint(printDayHtml(V.date)),
   'print-week': () => { const m = mondayOf(V.date); doPrint([0, 1, 2, 3, 4].map(i => addDays(m, i)).filter(d => isSchoolDay(d) && sessionsOn(d).length).map(printDayHtml).join('')); },
@@ -379,7 +412,11 @@ document.addEventListener('input', ev => {
 document.addEventListener('change', ev => {
   const el = ev.target, d = el.dataset;
   if (el.id === 'file') return importFile(el);
-  if ('done' in d) { const a = el.closest('.act'); setEntry(V.date, a.dataset.k, 'done', el.checked); a.classList.toggle('done', el.checked); return commit(); }
+  if ('done' in d) { const a = el.closest('.act'); setEntry(V.date, a.dataset.k, 'done', el.checked); a.classList.toggle('done', el.checked);
+    const [n, all] = dayCount(V.date), p = $('#prog'); p.firstElementChild.textContent = t('of_done', { a: n, b: all }); // move the bars, do not redraw them
+    for (const x of [p.lastElementChild, $('.strip [aria-current] i')]) x.style.setProperty('--p', all ? n / all : 0);
+    return commit(); }
+  if (d.part) { R.parts[d.part] = el.checked; $('.paper').innerHTML = reportHtml(R.kind, V.date); return; }
   if (d.f === 'title' && !el.value.trim()) { // an emptied title falls back to the annual plan
     const k = el.closest('.act').dataset.k, [sid, i] = k.split('.'); setEntry(V.date, k, 'title', ''); el.value = entry(V.date, sid, +i).title; grow(el); return commitSoon();
   }
@@ -420,7 +457,7 @@ async function importFile(el) {
 
 /* ---------- start ---------- */
 const fromHash = () => { const p = location.hash.slice(1); V.page = PAGES.includes(p) ? p : 'day'; };
-window.addEventListener('popstate', () => { fromHash(); render(true); });
+window.addEventListener('popstate', () => { fromHash(); render(true, 'page'); });
 window.addEventListener('pagehide', flush);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 load(); V.date = todayIso(); fromHash(); render();
