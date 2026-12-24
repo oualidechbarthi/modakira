@@ -73,7 +73,8 @@ create table if not exists public.other_lessons (
   subject     text not null check (subject ~ '^[a-z]+$'),
   title       text not null,
   updated_at  timestamptz not null default now(),
-  primary key (user_id, plan_week, subject)
+  slot        smallint not null default 1 check (slot between 1 and 20), -- 1st, 2nd... session of the subject that week
+  primary key (user_id, plan_week, subject, slot)
 );
 
 create table if not exists public.day_notes (

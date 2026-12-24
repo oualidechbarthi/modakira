@@ -14,7 +14,7 @@ function freshState() {
     anchors: [{ monday: YEAR_START, week: 1 }], // "on this Monday we are at plan week N"
     exams: clone(DEFAULT_EXAMS),
     holidays: clone(DEFAULT_HOLIDAYS),
-    other: {},   // other[week][subject] = lesson title
+    other: {},   // other[week]['islam'] = title of the 1st session, ['islam.2'] = 2nd session...
     days: {},    // days[date] = { note, e: { "mon1.0": {title, goal, steps, hw, done} } }
     pupils: [],  // [{id, name}]
     abs: {},     // abs[date] = [pupilId]
@@ -83,11 +83,21 @@ function weekStarts() { // plan week -> first Monday it falls on
 
 /* ---------- annual plan lookup ---------- */
 const unitOf = week => UNITS.find(u => week >= u.first && week <= u.first + 4);
+/* All weekly sessions of a subject, in order: [{s: session, i: activity}] */
+const slotsOf = sub => [...S.timetable].sort((a, b) => a.day - b.day || a.start.localeCompare(b.start))
+  .flatMap(s => s.subs.map((x, i) => ({ s, i, x }))).filter(o => o.x === sub);
+const slotKey = (sub, n) => n > 1 ? sub + '.' + n : sub;
+/* Title of the nth session of a subject. Left empty, the lesson of the session before continues. */
+function otherTitle(week, sub, n) {
+  const o = S.other[week] || {};
+  for (let k = n; k >= 1; k--) if (o[slotKey(sub, k)]) return o[slotKey(sub, k)];
+  return '';
+}
 /* Returns {title, a, b}: lesson title, and "week a of b" when it lasts several weeks. */
-function planned(week, sub) {
+function planned(week, sub, slot = 1) {
   if (!week) return { title: '' };
   const col = SUBJECTS[sub].plan;
-  if (!col) return { title: (S.other[week] || {})[sub] || '' };
+  if (!col) return { title: otherTitle(week, sub, slot) };
   if (SPECIAL_WEEKS[week]) return { title: SPECIAL_WEEKS[week] };
   const u = unitOf(week), i = week - u.first;
   if (i === 4) return { title: u.evalAr };
@@ -100,7 +110,8 @@ function planned(week, sub) {
 function entry(date, sid, i) {
   const own = ((S.days[date] || {}).e || {})[sid + '.' + i] || {};
   const session = S.timetable.find(s => s.id === sid);
-  const p = planned(planWeek(mondayOf(date)), session.subs[i]);
+  const slot = slotsOf(session.subs[i]).findIndex(o => o.s === session && o.i === i) + 1;
+  const p = planned(planWeek(mondayOf(date)), session.subs[i], slot);
   const edited = own.title !== undefined && own.title !== p.title;
   return { sub: session.subs[i], title: own.title !== undefined ? own.title : p.title, a: edited ? 0 : p.a, b: p.b,
     goal: own.goal || '', steps: own.steps || '', hw: own.hw || '', done: !!own.done };

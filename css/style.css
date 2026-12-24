@@ -105,6 +105,9 @@ summary { cursor: pointer; color: var(--ink); padding: .5rem 0; font-size: .925r
 .plan .cur { background: var(--tack); } .plan .cur small { color: #4a3b00; }
 .plan .ev td, .plan .ev th:not(.cur) { background: #eaeffa; } .plan .ev th:first-child { width: 7.5rem; }
 .plan input:not([type=date], [type=time]) { width: 100%; min-width: 4.5rem; min-height: 2.5rem; border: 0; background: none; border-bottom: 1px solid #9eabcb; }
+.slot { display: block; } .slot + .slot { margin-top: .5rem; } .slot small { display: block; color: var(--soft); font-size: .8rem; line-height: 1.4; }
+.plan.edit input:placeholder-shown { direction: inherit; }
+.plan.edit td { vertical-align: top; min-width: 12rem; }
 .marks td { width: 8rem; } .plan .past { opacity: .65; } .hol th small { white-space: normal; }
 
 /* dates */

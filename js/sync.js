@@ -17,7 +17,7 @@ const TABLES = {
   plan_anchors: { key: ['monday'], rows: s => s.anchors.map(a => ({ monday: a.monday, plan_week: a.week })) },
   exam_dates: { key: ['exam_no', 'exam_date'], rows: s => s.exams.flatMap(e => e.dates.map(d => ({ exam_no: e.n, exam_date: d }))) },
   holidays: { key: ['holiday_id'], rows: s => s.holidays.map(h => ({ holiday_id: h.id, name_ar: h.ar, name_fr: h.fr, starts_on: h.from, ends_on: h.to, estimated: !!h.est, hijri: nul(h.hijri) })) },
-  other_lessons: { key: ['plan_week', 'subject'], rows: s => Object.entries(s.other).flatMap(([w, o]) => Object.entries(o).filter(([, t]) => t).map(([k, t]) => ({ plan_week: +w, subject: k, title: t }))) },
+  other_lessons: { key: ['plan_week', 'subject', 'slot'], rows: s => Object.entries(s.other).flatMap(([w, o]) => Object.entries(o).filter(([, t]) => t).map(([k, t]) => ({ plan_week: +w, subject: k.split('.')[0], slot: +(k.split('.')[1] || 1), title: t }))) },
   day_notes: { key: ['day'], rows: s => Object.entries(s.days).filter(([, d]) => d.note).map(([day, d]) => ({ day, note: d.note })) },
   lesson_entries: { key: ['day', 'session_id', 'activity'], rows: s => Object.entries(s.days).flatMap(([day, d]) => Object.entries(d.e || {}).map(([k, x]) => {
     const [sid, i] = k.split('.');
@@ -45,7 +45,7 @@ function unflatten(m, lang) { // { table: { key: row } } -> S
   if (a.length) s.anchors = a;
   s.exams = [1, 2, 3, 4].map(n => ({ n, dates: v('exam_dates').filter(r => r.exam_no === n).map(r => r.exam_date).sort() }));
   s.holidays = v('holidays').map(r => ({ id: r.holiday_id, ar: r.name_ar, fr: r.name_fr, from: r.starts_on, to: r.ends_on, ...(r.estimated ? { est: true } : {}), ...(r.hijri ? { hijri: r.hijri } : {}) })).sort((x, y) => x.from.localeCompare(y.from));
-  for (const r of v('other_lessons')) (s.other[r.plan_week] || (s.other[r.plan_week] = {}))[r.subject] = r.title;
+  for (const r of v('other_lessons')) (s.other[r.plan_week] || (s.other[r.plan_week] = {}))[slotKey(r.subject, r.slot)] = r.title;
   const day = d => s.days[d] || (s.days[d] = {});
   for (const r of v('day_notes')) day(r.day).note = r.note;
   for (const r of v('lesson_entries')) {
