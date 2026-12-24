@@ -93,7 +93,7 @@ const slotKey = (sub, n) => n > 1 ? sub + '.' + n : sub;
 function otherTitle(week, sub, n) {
   const o = S.other[week] || {};
   for (let k = n; k >= 1; k--) if (o[slotKey(sub, k)]) return o[slotKey(sub, k)];
-  return '';
+  return OTHER_DIAGNOSTIC.weeks.includes(week) ? OTHER_DIAGNOSTIC.title : '';
 }
 /* Returns {title, a, b}: lesson title, and "week a of b" when it lasts several weeks. */
 function planned(week, sub, slot = 1) {

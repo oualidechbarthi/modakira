@@ -208,7 +208,7 @@ function pagePlan() {
   ${special(1)}${UNITS.slice(0, 3).map(unit).join('')}${special(17)}${UNITS.slice(3).map(unit).join('')}${special(33)}${special(34)}
   <section class="unit"><h2>${t('other_title')}</h2><p>${t('other_sub')}</p>
     <div class="scroll"><table class="plan edit"><thead><tr><th>${t('week')}</th>${OTHER_SUBJECTS.map(s => `<th>${subj(s)}</th>`).join('')}</tr></thead><tbody>
-    ${Array.from({ length: LAST_WEEK }, (_, i) => i + 1).map(w => `<tr>${wk(w)}${OTHER_SUBJECTS.map(s => `<td>${otherCell(w, s, st[w])}</td>`).join('')}</tr>`).join('')}
+    ${Array.from({ length: LAST_WEEK }, (_, i) => i + 1).map(w => OTHER_DIAGNOSTIC.weeks.includes(w) && !Object.values(S.other[w] || {}).some(Boolean) ? `<tr class="ev">${wk(w)}<td colspan="${OTHER_SUBJECTS.length}"><bdi>${OTHER_DIAGNOSTIC.title}</bdi></td></tr>` : `<tr>${wk(w)}${OTHER_SUBJECTS.map(s => `<td>${otherCell(w, s, st[w])}</td>`).join('')}</tr>`).join('')}
     </tbody></table></div></section>`;
 }
 

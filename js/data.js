@@ -102,6 +102,8 @@ const SPECIAL_WEEKS = {
   33: 'تقويم ودعم تعلمات الأسدس الثاني',
   34: 'إجراءات آخر السنة',
 };
+/* المواد الأخرى: الأسبوع الأول والثاني تقويم تشخيصي، والبقية حسب التوزيع السنوي */
+const OTHER_DIAGNOSTIC = { weeks: [1, 2], title: 'تقويم تشخيصي' };
 const LAST_WEEK = 34;
 const YEAR_START = '2026-09-07';   // Monday of plan week 1
 const YEAR_END = '2027-07-02';
