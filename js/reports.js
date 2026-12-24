@@ -133,7 +133,7 @@ function reportHtml(a, b, P) {
     ${P.notes ? section(t('r_notes'), data.notes.length ? `<ul class="rnotes">${data.notes.map(([d, n]) => `<li><b>${fdate(d)}:</b> ${esc(n).replace(/\n/g, '<br>')}</li>`).join('')}</ul>` : '') : ''}
     ${P.abs ? section(t('tab_abs'), absTable(kind, data)) : ''}
     ${P.marks ? section(t('r_marks'), marksBlock(kind, data)) : ''}
-    <div class="sig"><span>${t('sig_t')}</span><span>${t('sig_d')}</span></div>
+    <div class="sig"><span>${t('sig_t')}</span></div>
   </td></tr></tbody></table>`;
 }
 
